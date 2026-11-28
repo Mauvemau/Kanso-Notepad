@@ -91,7 +91,7 @@ function installContextMenu(win) {
       }
       if (params.selectionText?.trim()) {
         if (hasHiragana || hasKatakana) items.push({ type: 'separator' });
-        const translateUrl = `https://translate.google.com/?sl=ja&tl=en&text=${encodeURIComponent(params.selectionText)}&op=translate`;
+        const translateUrl = `https://translate.google.com/?sl=ja&tl=${getLanguage()}&text=${encodeURIComponent(params.selectionText)}&op=translate`;
         items.push({
           label: t('Google Translate'),
           click: () => {

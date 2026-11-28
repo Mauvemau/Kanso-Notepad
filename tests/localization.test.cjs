@@ -32,6 +32,7 @@ test('Electron menu, context menu, dialogs, and persisted preference follow lang
   let applicationMenu;
   let popupMenu;
   let nativeDialog;
+  let translationUrl;
   const electron = {
     app: {
       isPackaged: false,
@@ -63,7 +64,11 @@ test('Electron menu, context menu, dialogs, and persisted preference follow lang
     },
     ipcMain: { handle: (channel, callback) => handlers.set(channel, callback), on() {} },
     protocol: { registerSchemesAsPrivileged() {} },
-    shell: {},
+    shell: {
+      openExternal: async (url) => {
+        translationUrl = url;
+      },
+    },
   };
   const context = vm.createContext({
     require: (name) => (name === 'electron' ? electron : nativeRequire(name)),
@@ -107,14 +112,20 @@ test('Electron menu, context menu, dialogs, and persisted preference follow lang
       assert.equal(applicationMenu.items[0].label, catalog.File);
       assert.equal(applicationMenu.items[0].submenu[3].label, catalog['Save As…']);
       assert.equal(applicationMenu.items[1].submenu[0].label, catalog.Undo);
+      const selectedText = 'ひらがな & 日本語？';
       showContextMenu(null, {
         isEditable: true,
         formControlType: 'text-area',
         editFlags: {},
-        selectionText: 'ひらがな',
+        selectionText: selectedText,
       });
       assert.equal(popupMenu[0].label, catalog.Cut);
       assert.equal(popupMenu.at(-1).label, catalog['Google Translate']);
+      popupMenu.at(-1).click();
+      const translated = new URL(translationUrl);
+      assert.equal(translated.searchParams.get('tl'), language);
+      assert.equal(translated.searchParams.get('sl'), 'ja');
+      assert.equal(translated.searchParams.get('text'), selectedText);
       await handlers.get('file:open')();
       assert.equal(nativeDialog.title, catalog['Open file']);
       assert.equal(nativeDialog.filters[0].name, catalog['Kanso and text files']);

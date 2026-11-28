@@ -52,7 +52,7 @@ import keyboardIcon from '../assets/icons/material-symbols-rounded/keyboard.svg'
 
 type TabDropTarget = { id: number; position: 'before' | 'after' } | { edge: 'start' | 'end' };
 function App() {
-  const { t, formatError, locale } = useLocalization();
+  const { t, formatError, locale, language } = useLocalization();
   const confirm = useConfirmation();
   const displayName = (doc: Doc) =>
     doc.name === 'Untitled' && !doc.path && !doc.browserId ? t('Untitled') : doc.name;
@@ -336,7 +336,7 @@ function App() {
     }
     if (action === 'translate' && selected.trim()) {
       window.open(
-        `https://translate.google.com/?sl=ja&tl=en&text=${encodeURIComponent(selected)}&op=translate`,
+        `https://translate.google.com/?sl=ja&tl=${language}&text=${encodeURIComponent(selected)}&op=translate`,
         '_blank',
         'noopener,noreferrer',
       );
