@@ -41,7 +41,11 @@ function artifactName(target, version, arch) {
   const suffix =
     target === 'browser'
       ? 'browser.zip'
-      : `${target}-${arch}.${['windows', 'installer'].includes(target) ? 'exe' : 'AppImage'}`;
+      : target === 'windows'
+        ? `windows-${arch}-portable.exe`
+        : target === 'installer'
+          ? `windows-${arch}-setup.exe`
+          : `${target}-${arch}.AppImage`;
   return `Kanso-Notepad-${version}-${suffix}`;
 }
 

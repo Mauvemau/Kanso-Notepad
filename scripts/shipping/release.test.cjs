@@ -23,7 +23,11 @@ test('shipping selects native targets and rejects unsupported host/target combin
   assert.throws(() => selectTargets('installer', 'linux'), /Windows/);
   assert.equal(
     artifactName('installer', '0.1.27', 'x64'),
-    'Kanso-Notepad-0.1.27-installer-x64.exe',
+    'Kanso-Notepad-0.1.27-windows-x64-setup.exe',
+  );
+  assert.equal(
+    artifactName('windows', '0.2.0', 'x64'),
+    'Kanso-Notepad-0.2.0-windows-x64-portable.exe',
   );
   assert.throws(() => parseArguments(['browser', '--unknown']), /Usage/);
   assert.equal(parseArguments(['linux', '--arch=arm64']).arch, 'arm64');
