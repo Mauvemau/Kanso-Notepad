@@ -1,0 +1,112 @@
+{
+  "name": "@kanso/notepad",
+  "description": "A Japanese notepad with built-in kana input, kanji suggestions, and furigana.",
+  "author": "Kanso",
+  "desktopName": "org.kanso.notepad",
+  "version": "0.2.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron electron/main.cjs\"",
+    "build": "vite build",
+    "icons": "node scripts/generate-app-icons.cjs",
+    "package": "npm run icons && npm run build && electron-builder",
+    "dev:browser": "vite --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1",
+    "ship": "node scripts/ship.cjs all",
+    "ship:windows": "node scripts/ship.cjs windows",
+    "ship:linux": "node scripts/ship.cjs linux",
+    "ship:browser": "node scripts/ship.cjs browser",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ship:installer": "node scripts/ship.cjs installer",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test src/composition.test.ts src/furigana.test.ts src/i18n/preference.test.ts tests/localization.test.cjs tests/native-icons.test.cjs scripts/shipping/release.test.cjs tests/file-launch.test.cjs src/inputEngine.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-jp": "^5.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "10.0.7",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "prettier": "3.10.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "wait-on": "9.5.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  },
+  "build": {
+    "appId": "org.kanso.notepad",
+    "productName": "Kanso Notepad",
+    "icon": "assets/native/icon.png",
+    "directories": {
+      "buildResources": "assets",
+      "output": "release"
+    },
+    "portable": {
+      "useZip": true
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "shared/locales/*.json",
+      "assets/**/*",
+      "licenses/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "win": {
+      "icon": "assets/native/icon.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "fileAssociations": [
+        {
+          "ext": "kwtxt",
+          "name": "Kanso.Notepad.Document",
+          "description": "Kanso Notepad document"
+        }
+      ]
+    },
+    "mac": {
+      "icon": "assets/native/icon.icns",
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "icon": "assets/native/linux",
+      "category": "Office",
+      "syncDesktopName": true,
+      "executableName": "kanso-notepad",
+      "target": [
+        "AppImage"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "selectPerMachineByDefault": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "assets/installer.nsh",
+      "installerLanguages": [
+        "en_US",
+        "es_ES",
+        "pt_BR"
+      ],
+      "displayLanguageSelector": false
+    }
+  }
+}
