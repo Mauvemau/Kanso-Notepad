@@ -1,5 +1,5 @@
 import type { Doc, FuriganaAnnotation } from './models';
-import { hasKanji } from './furigana.ts';
+import { hasKanji, splitKanjiReading } from './furigana.ts';
 export const sanitizeRubyOverrides = (text: string, items: unknown): FuriganaAnnotation[] =>
   Array.isArray(items)
     ? items
@@ -18,6 +18,16 @@ export const sanitizeRubyOverrides = (text: string, items: unknown): FuriganaAnn
               (item as FuriganaAnnotation).start + (item as FuriganaAnnotation).surface.length,
             ) === (item as FuriganaAnnotation).surface,
         )
+        .flatMap((item) => {
+          let offset = item.start;
+          const annotations: FuriganaAnnotation[] = [];
+          for (const part of splitKanjiReading(item.surface, item.reading)) {
+            if (part.reading)
+              annotations.push({ start: offset, surface: part.surface, reading: part.reading });
+            offset += part.surface.length;
+          }
+          return annotations;
+        })
         .sort((a, b) => a.start - b.start)
     : [];
 export const decodeKwtxt = (
