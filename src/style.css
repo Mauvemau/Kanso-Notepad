@@ -882,7 +882,21 @@ html[data-theme='dark'] .kanji-toggle.selected {
   background: #f1efea;
   border-left: 1px solid #e5e1da;
 }
-.rail-keyboard {
+.rail-section-label {
+  align-self: stretch;
+  flex-shrink: 0;
+  margin: 0 -2px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--control-border);
+  color: var(--control-ink);
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+}
+.rail-help-label {
   margin-top: auto;
 }
 .rail-keyboard .material-symbol-icon {

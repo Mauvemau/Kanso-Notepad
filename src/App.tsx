@@ -1673,6 +1673,7 @@ function App() {
           </footer>
         </div>
         <aside className="settings-rail" aria-label={t('Editor settings')}>
+          <h2 className="rail-section-label">{t('Features')}</h2>
           <button
             className={`rail-button rail-toggle ${furiganaEnabled ? 'selected' : ''}`}
             onClick={() => setFuriganaEnabled((v) => !v)}
@@ -1723,6 +1724,7 @@ function App() {
           >
             {theme === 'dark' ? '☀' : '☾'}
           </button>
+          <h2 className="rail-section-label rail-help-label">{t('Help')}</h2>
           <button
             className="rail-button rail-keyboard"
             title={t('Kana keyboard')}
