@@ -48,7 +48,7 @@ import addIcon from '../assets/icons/material-symbols-rounded/add.svg';
 import closeIcon from '../assets/icons/material-symbols-rounded/close.svg';
 import formatListNumberedIcon from '../assets/icons/material-symbols-rounded/format_list_numbered.svg';
 import helpIcon from '../assets/icons/material-symbols-rounded/help.svg';
-import settingsIcon from '../assets/icons/material-symbols-rounded/settings.svg';
+import keyboardIcon from '../assets/icons/material-symbols-rounded/keyboard.svg';
 
 type TabDropTarget = { id: number; position: 'before' | 'after' } | { edge: 'start' | 'end' };
 function App() {
@@ -1916,7 +1916,7 @@ function App() {
                     setBindingsOpen(true);
                   }}
                 >
-                  <ToolbarIcon src={settingsIcon} />
+                  <ToolbarIcon src={keyboardIcon} />
                 </button>
               </>
             )}
