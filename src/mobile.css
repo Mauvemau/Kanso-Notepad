@@ -370,22 +370,49 @@ html[data-platform='browser'][data-layout='mobile'] .kana-key {
 html[data-platform='browser'][data-layout='mobile'] .kana-key kbd {
   font-size: 10px;
 }
+
 html[data-platform='browser'][data-layout='mobile'] .candidate-popup {
   z-index: 80;
-  left: 50% !important;
-  top: auto !important;
-  bottom: calc(100dvh - var(--browser-height, 100dvh) + 42px);
-  transform: translateX(-50%);
-  width: min(374px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   max-width: none;
-  max-height: min(230px, 40dvh);
+}
+html[data-platform='browser'][data-layout='mobile'] .candidate-heading {
+  flex-shrink: 0;
+  min-width: 0;
+}
+html[data-platform='browser'][data-layout='mobile'] .candidate-reading {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 html[data-platform='browser'][data-layout='mobile'] .candidate-list {
-  max-height: min(180px, 30dvh);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 html[data-platform='browser'][data-layout='mobile'] .candidate-option {
   min-height: 42px;
+  overflow-wrap: anywhere;
 }
-.window[data-mobile='true'] .candidate-option kbd {
-  display: none;
+.candidate-expand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-top: 4px;
+  border: 0;
+  border-top: 1px solid var(--prompt-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--control-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.candidate-expand:hover {
+  background: var(--control-hover);
 }

@@ -185,5 +185,7 @@
   "Tab limit reached ({0})": "Límite de pestañas alcanzado ({0})",
   "You can open up to {0} tabs. Close a tab before opening another.": "Puedes abrir hasta {0} pestañas. Cierra una antes de abrir otra.",
   "Recovered {0} from the previous session.": "Se recuperó {0} de la sesión anterior.",
-  "{0} additional notes are preserved and will reopen as you close tabs.": "Se conservaron {0} notas adicionales que se abrirán a medida que cierres pestañas."
+  "{0} additional notes are preserved and will reopen as you close tabs.": "Se conservaron {0} notas adicionales que se abrirán a medida que cierres pestañas.",
+  "More suggestions ({0})": "Más sugerencias ({0})",
+  "Fewer suggestions": "Menos sugerencias"
 }

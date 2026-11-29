@@ -185,5 +185,7 @@
   "Tab limit reached ({0})": "Limite de abas atingido ({0})",
   "You can open up to {0} tabs. Close a tab before opening another.": "Você pode abrir até {0} abas. Feche uma antes de abrir outra.",
   "Recovered {0} from the previous session.": "{0} foi recuperado da sessão anterior.",
-  "{0} additional notes are preserved and will reopen as you close tabs.": "{0} notas adicionais foram preservadas e serão abertas conforme você fechar abas."
+  "{0} additional notes are preserved and will reopen as you close tabs.": "{0} notas adicionais foram preservadas e serão abertas conforme você fechar abas.",
+  "More suggestions ({0})": "Mais sugestões ({0})",
+  "Fewer suggestions": "Menos sugestões"
 }

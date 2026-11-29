@@ -1,4 +1,6 @@
+import { KanjiCandidatePopup, type CandidateAnchor } from './components/KanjiCandidatePopup';
 import { useBrowserLayout } from './hooks/useBrowserLayout';
+import { useSuggestionFocusRefresh } from './hooks/useSuggestionFocusRefresh';
 import { NotepadToolbar } from './components/NotepadToolbar';
 import { MobileTabs } from './components/MobileTabs';
 import smartphoneIcon from '../assets/icons/material-symbols-rounded/smartphone.svg';
@@ -21,6 +23,7 @@ import { FuriganaView } from './components/FuriganaView';
 import { ToolbarIcon } from './components/ToolbarIcon';
 import {
   useEffect,
+  useCallback,
   useRef,
   useState,
   type CSSProperties,
@@ -102,6 +105,8 @@ function App() {
   const [sessionReady, setSessionReady] = useState(false);
   const [keyboardReferenceOpen, setKeyboardReferenceOpen] = useState(false);
   const [caretVersion, setCaretVersion] = useState(0);
+  const refreshSuggestions = useCallback(() => setCaretVersion((version) => version + 1), []);
+  useSuggestionFocusRefresh(refreshSuggestions);
   const [suggestions, setSuggestions] = useState<{
     docId: number;
     field: 'editor' | 'filename';
@@ -111,12 +116,9 @@ function App() {
     items: CandidatePath[];
     selected: number;
   } | null>(null);
-  const [suggestionAnchor, setSuggestionAnchor] = useState<{ left: number; top: number } | null>(
-    null,
-  );
+  const [suggestionAnchor, setSuggestionAnchor] = useState<CandidateAnchor | null>(null);
   const nextId = useRef(2);
   const editor = useRef<HTMLTextAreaElement>(null);
-  const candidateList = useRef<HTMLDivElement>(null);
   const history = useRef<Record<number, { undo: DocHistory[]; redo: DocHistory[] }>>({});
   const sessionReadyRef = useRef(false);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -125,6 +127,7 @@ function App() {
   );
   const converterWorker = useRef<Worker | null>(null);
   const converterInit = useRef<Promise<void> | null>(null);
+  const converterGeneration = useRef(0);
   const hechimaScript = useRef<Promise<void> | null>(null);
   const suppressedReading = useRef('');
   const conversionBoundaries = useRef<Record<number, { end: number; prefix: string }>>({});
@@ -165,6 +168,7 @@ function App() {
   }, [active, compositionActive]);
   const ensureConverter = () => {
     if (converterInit.current) return converterInit.current;
+    const generation = ++converterGeneration.current;
     setStatus(message('Loading the local Japanese conversion engine…'));
     converterInit.current = (async () => {
       try {
@@ -181,6 +185,18 @@ function App() {
         if (!window.Hechima) throw new Error('Kanji suggestion engine did not load.');
         const worker = new Worker(new URL('./vendor/hechima/hechima-worker.js', document.baseURI));
         converterWorker.current = worker;
+        const workerFailed = (event: Event) => {
+          if (converterGeneration.current !== generation) return;
+          console.warn('Japanese conversion worker failed; the next request will retry.', event);
+          converterGeneration.current++;
+          worker.terminate();
+          converterWorker.current = null;
+          converter.current = null;
+          converterInit.current = null;
+          setSuggestions(null);
+        };
+        worker.addEventListener('error', workerFailed);
+        worker.addEventListener('messageerror', workerFailed);
         const connection = window.Hechima.connectWorker(worker, {
           maxCands: 30,
           onProgress: (loaded, total) => {
@@ -199,13 +215,17 @@ function App() {
           learning: true,
           scope: 'kanso-notepad',
         });
-        setStatus(message('Kanji suggestions ready'));
+        if (converterGeneration.current === generation)
+          setStatus(message('Kanji suggestions ready'));
       } catch (error) {
-        converterWorker.current?.terminate();
-        converterWorker.current = null;
-        converter.current = null;
-        converterInit.current = null;
-        setStatus(message('Kanji engine could not start: {0}', { '0': formatError(error) }));
+        // A delayed failure from an old worker must not tear down its replacement.
+        if (converterGeneration.current === generation) {
+          converterWorker.current?.terminate();
+          converterWorker.current = null;
+          converter.current = null;
+          converterInit.current = null;
+          setStatus(message('Kanji engine could not start: {0}', { '0': formatError(error) }));
+        }
         throw error;
       }
     })();
@@ -1042,17 +1062,30 @@ function App() {
             before.split('\n').length * lineHeight -
             (el as HTMLTextAreaElement).scrollTop +
             4;
-      if (top + 230 > window.innerHeight) top = Math.max(8, top - lineHeight - 240);
-      setSuggestionAnchor({ left, top });
+      if (!layout.mobile && top + 230 > window.innerHeight)
+        top = Math.max(8, top - lineHeight - 240);
+      setSuggestionAnchor({ left, top, lineHeight });
     };
     update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [suggestions, saveDialog?.name, current.text, editorScroll]);
-  useEffect(() => {
-    const selected = candidateList.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    selected?.scrollIntoView({ block: 'nearest' });
-  }, [suggestions?.docId, suggestions?.selected, suggestions?.items.length]);
+    window.addEventListener('scroll', update, true);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+    };
+  }, [
+    suggestions,
+    saveDialog?.name,
+    current.text,
+    editorScroll,
+    editorScrollLeft,
+    fontSize,
+    layout.mobile,
+  ]);
   const acceptSuggestion = (index = suggestions?.selected ?? 0) => {
     if (!suggestions || suggestions.docId !== active) return;
     const candidate = suggestions.items[index];
@@ -1873,41 +1906,18 @@ function App() {
         suggestionAnchor &&
         suggestions.docId === active &&
         (!saveDialog || suggestions.field === 'filename') && (
-          <aside
-            className="candidate-popup"
-            role="listbox"
-            aria-label={t('Kanji suggestions for {0}', { '0': suggestions.reading })}
-            style={{ left: suggestionAnchor.left, top: suggestionAnchor.top }}
-          >
-            <div className="candidate-heading">
-              <span className="candidate-reading">{suggestions.reading}</span>
-              <span className="candidate-hint">
-                {layout.mobile
-                  ? t('Tap a candidate to insert')
-                  : t('↑↓ choose · Tab insert · Esc close')}
-              </span>
-            </div>
-            <div className="candidate-list" ref={candidateList}>
-              {suggestions.items.map((item, index) => (
-                <button
-                  key={`${item.text}-${index}`}
-                  role="option"
-                  aria-selected={index === suggestions.selected}
-                  className={`candidate-option ${index === suggestions.selected ? 'selected' : ''}`}
-                  onPointerDown={(event) => {
-                    if (layout.mobile) event.preventDefault();
-                  }}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setSuggestions((s) => (s ? { ...s, selected: index } : s))}
-                  onClick={() => acceptSuggestion(index)}
-                >
-                  <span className="candidate-number">{index + 1}</span>
-                  <span>{item.text}</span>
-                  {index === suggestions.selected && <kbd>Tab</kbd>}
-                </button>
-              ))}
-            </div>
-          </aside>
+          <KanjiCandidatePopup
+            key={suggestions.docId + '-' + suggestions.field}
+            mobile={layout.mobile}
+            anchor={suggestionAnchor}
+            reading={suggestions.reading}
+            items={suggestions.items}
+            selected={suggestions.selected}
+            onSelect={(index) =>
+              setSuggestions((value) => (value ? { ...value, selected: index } : value))
+            }
+            onAccept={acceptSuggestion}
+          />
         )}
       {editorContextMenu && (
         <div

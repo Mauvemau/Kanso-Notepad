@@ -185,5 +185,7 @@
   "Tab limit reached ({0})": "Tab limit reached ({0})",
   "You can open up to {0} tabs. Close a tab before opening another.": "You can open up to {0} tabs. Close a tab before opening another.",
   "Recovered {0} from the previous session.": "Recovered {0} from the previous session.",
-  "{0} additional notes are preserved and will reopen as you close tabs.": "{0} additional notes are preserved and will reopen as you close tabs."
+  "{0} additional notes are preserved and will reopen as you close tabs.": "{0} additional notes are preserved and will reopen as you close tabs.",
+  "More suggestions ({0})": "More suggestions ({0})",
+  "Fewer suggestions": "Fewer suggestions"
 }
