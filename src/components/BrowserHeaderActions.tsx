@@ -6,7 +6,7 @@ import { ToolbarIcon } from './ToolbarIcon';
 
 const repositoryUrl = 'https://github.com/Mauvemau/Kanso-Notepad';
 
-export function BrowserHeaderActions() {
+export function BrowserHeaderActions({ mobile = false }: { mobile?: boolean }) {
   const { t } = useLocalization();
 
   return (
@@ -31,20 +31,22 @@ export function BrowserHeaderActions() {
       >
         <ToolbarIcon src={bugReportIcon} />
       </a>
-      <a
-        href={`${repositoryUrl}/releases/latest`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="header-download"
-        aria-label={t('Download desktop app')}
-        title={t('Download desktop app')}
-      >
-        <ToolbarIcon src={downloadIcon} />
-        <span className="header-download-label">
-          <strong>{t('Download')}</strong>
-          <small>{t('Desktop app')}</small>
-        </span>
-      </a>
+      {!mobile && (
+        <a
+          href={`${repositoryUrl}/releases/latest`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="header-download"
+          aria-label={t('Download desktop app')}
+          title={t('Download desktop app')}
+        >
+          <ToolbarIcon src={downloadIcon} />
+          <span className="header-download-label">
+            <strong>{t('Download')}</strong>
+            <small>{t('Desktop app')}</small>
+          </span>
+        </a>
+      )}
     </div>
   );
 }

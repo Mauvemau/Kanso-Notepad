@@ -12,3 +12,8 @@ The complete upstream notices are included in `THIRD_PARTY_NOTICES.md`. We retai
 the upstream `BUILD_INFO.txt` alongside the WASM files for build provenance.
 
 The engine runs locally in a Web Worker. No typed text is sent to a network service.
+
+Local modification: dictionary download progress in `hechima-worker.js` ignores
+HTTP-compressed Content-Length values when counting decoded bytes, treats unknown
+or exceeded totals as indeterminate, and reports completion after validating the
+downloaded dictionary. Conversion and dictionary contents are unchanged.

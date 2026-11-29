@@ -1,3 +1,4 @@
+import type { InputBindings } from '../inputBindings';
 import { useEffect, useRef, useState } from 'react';
 import { KANA_SYMBOLS, ROMAJI_TO_HIRAGANA } from '../inputEngine';
 import { useLocalization } from '../i18n/Localization';
@@ -26,12 +27,18 @@ const controls = [
   'Caps Lock or Shift: type katakana.',
   "nn → ん. You can also type n' to finish ん before a vowel.",
   'Double a consonant for small っ, for example kitte → きって.',
-  'Tab accepts the highlighted kanji candidate; otherwise it inserts a tab in the editor.',
-  'With text submission enabled, Space submits the highlighted reading. Press Space again to insert a space.',
   'Ctrl+Shift+Space switches between kana and system input.',
 ] as const;
 
-export function KeyboardReferenceDialog({ onClose }: { onClose: () => void }) {
+export function KeyboardReferenceDialog({
+  onClose,
+  bindings,
+  mobile,
+}: {
+  onClose: () => void;
+  bindings: InputBindings;
+  mobile: boolean;
+}) {
   const { t } = useLocalization();
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<'kana' | 'symbols'>('symbols');
@@ -56,7 +63,7 @@ export function KeyboardReferenceDialog({ onClose }: { onClose: () => void }) {
           onClose();
       }}
     >
-      <h2 id="keyboard-reference-title">{t('Kana keyboard')}</h2>
+      <h2 id="keyboard-reference-title">{t('Input reference')}</h2>
       <p>{t('Type romaji in kana mode. These mappings also work in file names.')}</p>
       <div className="keyboard-reference-pages" aria-label={t('Keyboard reference sections')}>
         <button
@@ -91,6 +98,20 @@ export function KeyboardReferenceDialog({ onClose }: { onClose: () => void }) {
             </div>
             <h3>{t('Typing controls')}</h3>
             <ul className="keyboard-controls">
+              <li>
+                {mobile
+                  ? t('Tap a conversion candidate to accept suggestion.')
+                  : t(
+                      '{0} accepts the highlighted conversion suggestion. Without a candidate, the key keeps its normal behavior.',
+                      { 0: t(bindings.acceptSuggestion) },
+                    )}
+              </li>
+              <li>
+                {t(
+                  'With segmentation enabled, {0} marks the highlighted phrase as complete. With no new phrase, the key keeps its normal behavior.',
+                  { 0: t(mobile ? 'Space' : bindings.segmentation) },
+                )}
+              </li>
               {controls.map((control) => (
                 <li key={control}>{t(control)}</li>
               ))}

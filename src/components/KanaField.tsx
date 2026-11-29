@@ -84,7 +84,7 @@ export function KanaField({
       ].includes(event.key)
     )
       onCaretNavigation?.();
-    if (event.defaultPrevented && event.key === ' ') engine.current.reset();
+    if (event.defaultPrevented && [' ', 'Tab', 'Enter'].includes(event.key)) engine.current.reset();
     if (
       event.defaultPrevented ||
       mode !== 'kana' ||
@@ -135,6 +135,8 @@ export function KanaField({
     className,
     placeholder,
     autoFocus,
+    autoCapitalize: 'off',
+    autoCorrect: 'off',
     spellCheck: false,
   };
   return multiline ? <textarea {...props} /> : <input {...props} />;
