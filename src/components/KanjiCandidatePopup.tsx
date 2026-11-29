@@ -7,6 +7,7 @@ export type CandidateAnchor = { left: number; top: number; lineHeight: number };
 
 type Props = {
   mobile: boolean;
+  acceptKeyLabel: string;
   anchor: CandidateAnchor;
   reading: string;
   items: CandidatePath[];
@@ -18,6 +19,7 @@ type Props = {
 /** Shared candidates; mobile placement follows the visible area above the soft keyboard. */
 export function KanjiCandidatePopup({
   mobile,
+  acceptKeyLabel,
   anchor,
   reading,
   items,
@@ -94,14 +96,16 @@ export function KanjiCandidatePopup({
       <div className="candidate-heading">
         <span className="candidate-reading">{reading}</span>
         {!mobile && (
-          <span className="candidate-hint">{t('↑↓ choose · Tab insert · Esc close')}</span>
+          <span className="candidate-hint">
+            {t('↑↓ choose · {0} accept suggestion · Esc close', { 0: acceptKeyLabel })}
+          </span>
         )}
       </div>
       <div
         className="candidate-list"
         ref={list}
         role="listbox"
-        aria-label={t('Kanji suggestions for {0}', { 0: reading })}
+        aria-label={t('Kanji conversions for {0}', { 0: reading })}
       >
         {visibleItems.map((item, index) => (
           <button
@@ -118,7 +122,7 @@ export function KanjiCandidatePopup({
           >
             <span className="candidate-number">{index + 1}</span>
             <span>{item.text}</span>
-            {!mobile && index === selected && <kbd>Tab</kbd>}
+            {!mobile && index === selected && <kbd>{acceptKeyLabel}</kbd>}
           </button>
         ))}
       </div>

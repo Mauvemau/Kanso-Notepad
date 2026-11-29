@@ -1,3 +1,6 @@
+import { useInputBindings } from './hooks/useInputBindings';
+import { inputBindingAction } from './inputBindings';
+import { InputBindingsDialog } from './components/InputBindingsDialog';
 import { KanjiCandidatePopup, type CandidateAnchor } from './components/KanjiCandidatePopup';
 import { useBrowserLayout } from './hooks/useBrowserLayout';
 import { useSuggestionFocusRefresh } from './hooks/useSuggestionFocusRefresh';
@@ -44,7 +47,8 @@ import {
 import addIcon from '../assets/icons/material-symbols-rounded/add.svg';
 import closeIcon from '../assets/icons/material-symbols-rounded/close.svg';
 import formatListNumberedIcon from '../assets/icons/material-symbols-rounded/format_list_numbered.svg';
-import keyboardIcon from '../assets/icons/material-symbols-rounded/keyboard.svg';
+import helpIcon from '../assets/icons/material-symbols-rounded/help.svg';
+import settingsIcon from '../assets/icons/material-symbols-rounded/settings.svg';
 
 type TabDropTarget = { id: number; position: 'before' | 'after' } | { edge: 'start' | 'end' };
 function App() {
@@ -55,6 +59,10 @@ function App() {
 
   const isDesktop = Boolean(window.kanso);
   const layout = useBrowserLayout(isDesktop);
+  const { bindings, setBindings } = useInputBindings();
+  const [bindingsOpen, setBindingsOpen] = useState(false);
+  const acceptKeyLabel = t(bindings.acceptSuggestion);
+  const segmentKeyLabel = t(layout.mobile ? 'Space' : bindings.segmentation);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [mobileKatakana, setMobileKatakana] = useState(false);
   const [docs, setDocs] = useState<Doc[]>([
@@ -177,12 +185,12 @@ function App() {
             const script = document.createElement('script');
             script.src = new URL('./vendor/hechima/hechima.js', document.baseURI).href;
             script.onload = () => resolve();
-            script.onerror = () => reject(new Error('Kanji suggestion engine did not load.'));
+            script.onerror = () => reject(new Error('Kanji conversion engine did not load.'));
             document.head.appendChild(script);
           });
           await hechimaScript.current;
         }
-        if (!window.Hechima) throw new Error('Kanji suggestion engine did not load.');
+        if (!window.Hechima) throw new Error('Kanji conversion engine did not load.');
         const worker = new Worker(new URL('./vendor/hechima/hechima-worker.js', document.baseURI));
         converterWorker.current = worker;
         const workerFailed = (event: Event) => {
@@ -224,7 +232,7 @@ function App() {
           scope: 'kanso-notepad',
         });
         if (converterGeneration.current === generation)
-          setStatus(message('Kanji suggestions ready'));
+          setStatus(message('Kanji conversions ready'));
       } catch (error) {
         // A delayed failure from an old worker must not tear down its replacement.
         if (converterGeneration.current === generation) {
@@ -1156,36 +1164,36 @@ function App() {
     });
   };
   const handleEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-    if (
-      compositionActive &&
-      event.key === ' ' &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey &&
-      !event.nativeEvent.isComposing
-    ) {
-      const el = editor.current;
-      const range = el && getComposition().range(el.value, el.selectionStart, el.selectionEnd);
-      if (range) {
-        event.preventDefault();
-        getComposition().commit(el!.value, range.end);
-        setCompositionRange(null);
-        setSuggestions(null);
-        setCaretVersion((v) => v + 1);
-        return;
-      }
-    }
-    if (
+    const el = editor.current;
+    const range =
+      compositionActive && el
+        ? getComposition().range(el.value, el.selectionStart, el.selectionEnd)
+        : null;
+    const hasCandidate = Boolean(
       suggestions &&
       suggestions.field === 'editor' &&
       suggestions.docId === active &&
-      mode === 'kana'
-    ) {
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        acceptSuggestion();
-        return;
-      }
+      mode === 'kana',
+    );
+    const action = inputBindingAction(
+      { ...event, isComposing: event.nativeEvent.isComposing },
+      bindings,
+      { candidate: hasCandidate, segmentation: Boolean(range), mobile: layout.mobile },
+    );
+    if (action === 'segment' && range && el) {
+      event.preventDefault();
+      getComposition().commit(el.value, range.end);
+      setCompositionRange(null);
+      setSuggestions(null);
+      setCaretVersion((v) => v + 1);
+      return;
+    }
+    if (action === 'accept') {
+      event.preventDefault();
+      acceptSuggestion();
+      return;
+    }
+    if (hasCandidate && suggestions && !event.nativeEvent.isComposing) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         setSuggestions((s) =>
@@ -1215,7 +1223,13 @@ function App() {
       suggestions.docId === active &&
       mode === 'kana'
     ) {
-      if (event.key === 'Tab') {
+      if (
+        inputBindingAction({ ...event, isComposing: event.nativeEvent.isComposing }, bindings, {
+          candidate: true,
+          segmentation: false,
+          mobile: layout.mobile,
+        }) === 'accept'
+      ) {
         event.preventDefault();
         acceptSuggestion();
         return;
@@ -1377,7 +1391,7 @@ function App() {
   useEffect(() => {
     if (!window.kanso) return;
     const stopMenu = window.kanso.onMenuAction((action) => {
-      if (keyboardReferenceOpen) return;
+      if (keyboardReferenceOpen || bindingsOpen) return;
       if (action === 'new') newFile();
       if (action === 'open') void openFile();
       if (action === 'save') save();
@@ -1410,7 +1424,7 @@ function App() {
   });
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (keyboardReferenceOpen) return;
+      if (keyboardReferenceOpen || bindingsOpen) return;
       setCapsLock(e.getModifierState('CapsLock'));
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Space') {
         e.preventDefault();
@@ -1734,10 +1748,11 @@ function App() {
               {kanjiSuggestionsEnabled && (
                 <button
                   className={`line-toggle ${compositionEnabled ? 'active' : ''}`}
-                  aria-label={t('Space to submit kana')}
+                  aria-label={t('Segmentation')}
                   aria-pressed={compositionEnabled}
                   title={t(
-                    'The smart kana-to-kanji conversion system actively reads the highlighted text to suggest kanji. Press Space to submit that text as written, without converting it or adding a space. Press Space again to insert a space.',
+                    'Kanji conversions analyze the highlighted phrase. Press {0} to mark its end without converting it or inserting whitespace. Press {0} again with no new phrase to use the key normally.',
+                    { 0: segmentKeyLabel },
                   )}
                   onClick={() => setCompositionEnabled((value) => !value)}
                 >
@@ -1821,13 +1836,19 @@ function App() {
                 });
               else setSuggestions(null);
             }}
-            title={t('Toggle kanji suggestions; press Tab in the editor to accept a candidate')}
-            aria-label={t('Kanji suggestions')}
+            title={
+              layout.mobile
+                ? t('Toggle kanji conversions; tap a candidate to accept suggestion')
+                : t('Toggle kanji conversions; press {0} to accept suggestion', {
+                    0: acceptKeyLabel,
+                  })
+            }
+            aria-label={t('Kanji conversions')}
             aria-pressed={kanjiSuggestionsEnabled}
           >
             <span className="rail-glyph">漢</span>
             <span className={`rail-dot ${kanjiSuggestionsEnabled ? 'on' : ''}`} />
-            <span className="mobile-control-label">{t('Kanji suggestions')}</span>
+            <span className="mobile-control-label">{t('Kanji conversions')}</span>
           </button>
           <button
             className={`rail-button rail-mode rail-toggle ${mode === 'kana' ? 'selected' : ''}`}
@@ -1881,19 +1902,37 @@ function App() {
                 </button>
               </>
             )}
+            {!layout.mobile && (
+              <>
+                <h2 className="rail-section-label">{t('Config')}</h2>
+                <button
+                  type="button"
+                  className="rail-button"
+                  title={t('Keyboard bindings')}
+                  aria-label={t('Keyboard bindings')}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setSuggestions(null);
+                    setBindingsOpen(true);
+                  }}
+                >
+                  <ToolbarIcon src={settingsIcon} />
+                </button>
+              </>
+            )}
             <h2 className="rail-section-label rail-help-label">{t('Help')}</h2>
             <button
               className="rail-button rail-keyboard"
-              title={t('Kana keyboard')}
-              aria-label={t('Kana keyboard')}
+              title={t('Input reference')}
+              aria-label={t('Input reference')}
               aria-haspopup="dialog"
               onClick={() => {
                 setSuggestions(null);
                 setKeyboardReferenceOpen(true);
               }}
             >
-              <ToolbarIcon src={keyboardIcon} />
-              <span className="mobile-control-label">{t('Kana keyboard')}</span>
+              <ToolbarIcon src={helpIcon} />
+              <span className="mobile-control-label">{t('Input reference')}</span>
             </button>
           </div>
           {layout.mobile && (
@@ -1922,6 +1961,7 @@ function App() {
           <KanjiCandidatePopup
             key={suggestions.docId + '-' + suggestions.field}
             mobile={layout.mobile}
+            acceptKeyLabel={acceptKeyLabel}
             anchor={suggestionAnchor}
             reading={suggestions.reading}
             items={suggestions.items}
@@ -1992,8 +2032,19 @@ function App() {
           )}
         </div>
       )}
+      {bindingsOpen && (
+        <InputBindingsDialog
+          bindings={bindings}
+          onApply={setBindings}
+          onClose={() => setBindingsOpen(false)}
+        />
+      )}
       {keyboardReferenceOpen && (
-        <KeyboardReferenceDialog onClose={() => setKeyboardReferenceOpen(false)} />
+        <KeyboardReferenceDialog
+          bindings={bindings}
+          mobile={layout.mobile}
+          onClose={() => setKeyboardReferenceOpen(false)}
+        />
       )}
       {saveDialog && (
         <SaveNoteDialog

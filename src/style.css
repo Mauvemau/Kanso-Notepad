@@ -961,6 +961,98 @@ html[data-theme='dark'] .kanji-toggle.selected {
   width: 23px;
   height: 23px;
 }
+.bindings-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.bindings-dialog::backdrop {
+  background: #25231f88;
+}
+.binding-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.binding-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 8px;
+  background: var(--prompt-card);
+}
+.binding-card label {
+  font-weight: 600;
+}
+.binding-card p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+}
+.binding-example {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--prompt-field);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.binding-example > * {
+  flex-shrink: 0;
+}
+.binding-example mark {
+  color: var(--control-ink);
+  background: var(--control-selected);
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+.binding-example kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--control-border);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+}
+.segmentation-boundary {
+  color: var(--prompt-accent);
+  font-weight: 700;
+}
+html[data-theme] .binding-cards.has-conflict .binding-card,
+html[data-theme] .binding-cards.has-conflict select {
+  border-color: var(--delete-border);
+  background: var(--delete-surface);
+  color: var(--delete-text);
+}
+.binding-cards.has-conflict .binding-example {
+  opacity: 0.5;
+}
+.bindings-dialog .binding-conflict {
+  color: var(--delete-text);
+}
+.binding-actions {
+  flex-wrap: wrap;
+}
+.binding-actions button:first-child {
+  margin-right: auto;
+}
+.binding-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .binding-cards {
+    grid-template-columns: 1fr;
+  }
+}
 .keyboard-reference {
   width: min(720px, calc(100vw - 32px));
   max-height: calc(100dvh - 40px);
