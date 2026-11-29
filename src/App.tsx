@@ -1,3 +1,7 @@
+import { useBrowserLayout } from './hooks/useBrowserLayout';
+import { NotepadToolbar } from './components/NotepadToolbar';
+import { MobileTabs } from './components/MobileTabs';
+import smartphoneIcon from '../assets/icons/material-symbols-rounded/smartphone.svg';
 import { useDesktopFileLaunch } from './hooks/useDesktopFileLaunch';
 import { LanguageSelector } from './components/LanguageSelector';
 import { KeyboardReferenceDialog } from './components/KeyboardReferenceDialog';
@@ -9,13 +13,12 @@ import { BrowserHeaderActions } from './components/BrowserHeaderActions';
 import { KanaComposition, type CompositionRange } from './composition';
 import { CompositionHighlight } from './components/CompositionHighlight';
 import type { Mode, Doc, ReadingSegment, FuriganaAnnotation, DocHistory } from './models';
-import { MIN_FONT_SIZE, MAX_FONT_SIZE, clampFontSize } from './editorSettings';
+import { clampFontSize, MAX_OPEN_TABS } from './editorSettings';
 import { sanitizeRubyOverrides, decodeKwtxt, encodeDocument } from './noteFormat';
 import { splitKanjiReading } from './furigana';
 import { KanaField } from './components/KanaField';
 import { FuriganaView } from './components/FuriganaView';
 import { ToolbarIcon } from './components/ToolbarIcon';
-import { RepeatSizeButton } from './components/RepeatSizeButton';
 import {
   useEffect,
   useRef,
@@ -35,16 +38,6 @@ import {
   saveBrowserDocument,
   type BrowserSavedDocument,
 } from './browserDocumentStore';
-import noteAddIcon from '../assets/icons/material-symbols-rounded/note_add.svg';
-import folderOpenIcon from '../assets/icons/material-symbols-rounded/folder_open.svg';
-import saveIcon from '../assets/icons/material-symbols-rounded/save.svg';
-import fileUploadIcon from '../assets/icons/material-symbols-rounded/file_upload.svg';
-import fileDownloadIcon from '../assets/icons/material-symbols-rounded/file_download.svg';
-import contentCutIcon from '../assets/icons/material-symbols-rounded/content_cut.svg';
-import contentCopyIcon from '../assets/icons/material-symbols-rounded/content_copy.svg';
-import contentPasteIcon from '../assets/icons/material-symbols-rounded/content_paste.svg';
-import undoIcon from '../assets/icons/material-symbols-rounded/undo.svg';
-import redoIcon from '../assets/icons/material-symbols-rounded/redo.svg';
 import addIcon from '../assets/icons/material-symbols-rounded/add.svg';
 import closeIcon from '../assets/icons/material-symbols-rounded/close.svg';
 import formatListNumberedIcon from '../assets/icons/material-symbols-rounded/format_list_numbered.svg';
@@ -58,9 +51,17 @@ function App() {
     doc.name === 'Untitled' && !doc.path && !doc.browserId ? t('Untitled') : doc.name;
 
   const isDesktop = Boolean(window.kanso);
+  const layout = useBrowserLayout(isDesktop);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [mobileKatakana, setMobileKatakana] = useState(false);
   const [docs, setDocs] = useState<Doc[]>([
     { id: 1, name: 'Untitled', path: null, text: '', dirty: false, rubyOverrides: [] },
   ]);
+  const documentsRef = useRef(docs);
+  documentsRef.current = docs;
+  const [pendingRestoredDocs, setPendingRestoredDocs] = useState<Doc[]>([]);
+  const pendingDocumentsRef = useRef(pendingRestoredDocs);
+  pendingDocumentsRef.current = pendingRestoredDocs;
   const [active, setActive] = useState(1);
   const [mode, setMode] = useState<Mode>('kana');
   const [lineNumbers, setLineNumbers] = useState(true);
@@ -275,6 +276,14 @@ function App() {
       setStatus(message('Clipboard access was not available.'));
     }
   };
+  const copyAll = async () => {
+    try {
+      await navigator.clipboard.writeText(current.text);
+      setStatus(message('Copied all text.'));
+    } catch {
+      setStatus(message('Clipboard access was not available.'));
+    }
+  };
   const deleteSelection = () => {
     const el = editor.current;
     if (!el) return;
@@ -288,7 +297,12 @@ function App() {
     });
   };
   const handleEditorContextMenu = (event: ReactMouseEvent<HTMLElement>) => {
-    if (isDesktop || !(event.target instanceof HTMLElement) || !event.target.closest('.editor'))
+    if (
+      isDesktop ||
+      layout.mobile ||
+      !(event.target instanceof HTMLElement) ||
+      !event.target.closest('.editor')
+    )
       return;
     event.preventDefault();
     const selection =
@@ -298,6 +312,14 @@ function App() {
       top: Math.max(8, Math.min(event.clientY, window.innerHeight - 280)),
       selection,
     });
+  };
+  const translateText = (selected: string) => {
+    if (!selected.trim()) return;
+    window.open(
+      `https://translate.google.com/?sl=ja&tl=${language}&text=${encodeURIComponent(selected)}&op=translate`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
   const runEditorContextAction = (
     action:
@@ -334,13 +356,7 @@ function App() {
       convertSelection(false);
       return;
     }
-    if (action === 'translate' && selected.trim()) {
-      window.open(
-        `https://translate.google.com/?sl=ja&tl=${language}&text=${encodeURIComponent(selected)}&op=translate`,
-        '_blank',
-        'noopener,noreferrer',
-      );
-    }
+    if (action === 'translate') translateText(selected);
   };
   const convertSelection = (toKatakana: boolean) => {
     const el = editor.current;
@@ -380,17 +396,38 @@ function App() {
     setDocs((ds) => ds.map((d) => (d.id === current.id ? { ...d, ...next, dirty: true } : d)));
     editor.current?.focus();
   };
+  const reportTabLimit = () =>
+    setStatus(
+      message('You can open up to {0} tabs. Close a tab before opening another.', {
+        0: MAX_OPEN_TABS,
+      }),
+    );
+  const appendDocument = (doc: Doc) => {
+    if (documentsRef.current.length >= MAX_OPEN_TABS) {
+      reportTabLimit();
+      return false;
+    }
+    const next = [...documentsRef.current, doc];
+    documentsRef.current = next;
+    setDocs(next);
+    setActive(doc.id);
+    return true;
+  };
   const newFile = () => {
     const id = nextId.current++;
-    setDocs((ds) => [
-      ...ds,
-      { id, name: 'Untitled', path: null, text: '', dirty: false, rubyOverrides: [] },
-    ]);
-    setActive(id);
+    if (
+      !appendDocument({
+        id,
+        name: 'Untitled',
+        path: null,
+        text: '',
+        dirty: false,
+        rubyOverrides: [],
+      })
+    )
+      return;
     setStatus(message('New file'));
   };
-  const documentsRef = useRef(docs);
-  documentsRef.current = docs;
   const openDesktopFiles = (
     files: Awaited<ReturnType<NonNullable<Window['kanso']>['takeFileLaunches']>>,
   ) => {
@@ -407,6 +444,10 @@ function App() {
         );
         if (existing) {
           setActive(existing.id);
+          continue;
+        }
+        if (opened.length >= MAX_OPEN_TABS) {
+          reportTabLimit();
           continue;
         }
         const decoded = /\.kwtxt$/i.test(file.name)
@@ -449,7 +490,7 @@ function App() {
     }
   };
   const openBrowserDocument = (saved: BrowserSavedDocument) => {
-    const existing = docs.find((d) => d.browserId === saved.id);
+    const existing = documentsRef.current.find((d) => d.browserId === saved.id);
     if (existing) {
       setActive(existing.id);
       setBrowserNotes(null);
@@ -457,9 +498,8 @@ function App() {
     }
     const id = nextId.current++;
     const decoded = decodeKwtxt(saved.content);
-    setDocs((ds) => [
-      ...ds,
-      {
+    if (
+      !appendDocument({
         id,
         name: saved.name,
         path: null,
@@ -467,9 +507,9 @@ function App() {
         text: decoded.text,
         rubyOverrides: decoded.rubyOverrides,
         dirty: false,
-      },
-    ]);
-    setActive(id);
+      })
+    )
+      return;
     setBrowserNotes(null);
     setStatus(message('Opened {0}', { '0': saved.name }));
   };
@@ -612,18 +652,17 @@ function App() {
         ? decodeKwtxt(content)
         : { text: content, rubyOverrides: [] };
       const id = nextId.current++;
-      setDocs((ds) => [
-        ...ds,
-        {
+      if (
+        !appendDocument({
           id,
           name: file.name,
           path: null,
           text: decoded.text,
           rubyOverrides: decoded.rubyOverrides,
           dirty: false,
-        },
-      ]);
-      setActive(id);
+        })
+      )
+        return;
       setStatus(message('Imported {0}', { '0': file.name }));
     } catch (e) {
       setStatus(message('Could not import file: {0}', { '0': formatError(e) }));
@@ -791,7 +830,8 @@ function App() {
     clearTabDrag();
   };
   const closeTab = async (id: number) => {
-    const doc = docs.find((d) => d.id === id);
+    const doc = documentsRef.current.find((d) => d.id === id);
+    if (!doc) return;
     if (
       doc?.dirty &&
       !(await confirm({
@@ -800,7 +840,16 @@ function App() {
       }))
     )
       return;
-    const rest = docs.filter((d) => d.id !== id);
+    const rest = documentsRef.current.filter((d) => d.id !== id);
+    const pending = pendingDocumentsRef.current;
+    if (pending.length) {
+      const recovered = pending[0];
+      rest.push(recovered);
+      pendingDocumentsRef.current = pending.slice(1);
+      setPendingRestoredDocs(pending.slice(1));
+      setStatus(message('Recovered {0} from the previous session.', { 0: displayName(recovered) }));
+      if (active === id) setActive(recovered.id);
+    }
     if (!rest.length) {
       const fresh = {
         id: nextId.current++,
@@ -810,11 +859,13 @@ function App() {
         dirty: false,
         rubyOverrides: [],
       };
+      documentsRef.current = [fresh];
       setDocs([fresh]);
       setActive(fresh.id);
     } else {
+      documentsRef.current = rest;
       setDocs(rest);
-      if (active === id) setActive(rest[Math.max(0, rest.length - 1)].id);
+      if (active === id && !pending.length) setActive(rest[Math.max(0, rest.length - 1)].id);
     }
   };
   useEffect(() => {
@@ -1165,6 +1216,7 @@ function App() {
       version: 1,
       settingsRevision: 2,
       docs: savedDocs,
+      pendingDocs: pendingRestoredDocs,
       active: savedDocs.some((d) => d.id === active) ? active : (savedDocs[0]?.id ?? active),
       mode,
       lineNumbers,
@@ -1194,13 +1246,21 @@ function App() {
       .then((snapshot) => {
         if (cancelled) return;
         if (snapshot?.version === 1) {
-          const restored = snapshot.docs
+          const restored = [
+            ...snapshot.docs,
+            ...(Array.isArray(snapshot.pendingDocs) ? snapshot.pendingDocs : []),
+          ]
             .filter((d) => d.text.length > 0 || d.path !== null || Boolean(d.browserId))
             .map((d) => ({ ...d, rubyOverrides: sanitizeRubyOverrides(d.text, d.rubyOverrides) }));
           if (restored.length) {
-            setDocs(restored);
+            const visible = restored.slice(0, MAX_OPEN_TABS);
+            const pending = restored.slice(MAX_OPEN_TABS);
+            documentsRef.current = visible;
+            setDocs(visible);
+            pendingDocumentsRef.current = pending;
+            setPendingRestoredDocs(pending);
             setActive(
-              restored.some((d) => d.id === snapshot.active) ? snapshot.active : restored[0].id,
+              visible.some((d) => d.id === snapshot.active) ? snapshot.active : visible[0].id,
             );
             setMode(snapshot.mode === 'system' ? 'system' : 'kana');
             setLineNumbers(snapshot.lineNumbers !== false);
@@ -1211,7 +1271,13 @@ function App() {
             );
             setFuriganaPosition(snapshot.furiganaPosition === 'bottom' ? 'bottom' : 'top');
             nextId.current = Math.max(1, ...restored.map((d) => d.id)) + 1;
-            setStatus(message('Restored previous session'));
+            setStatus(
+              pending.length
+                ? message('{0} additional notes are preserved and will reopen as you close tabs.', {
+                    0: pending.length,
+                  })
+                : message('Restored previous session'),
+            );
           }
           setKanjiSuggestionsEnabled(snapshot.kanjiSuggestionsEnabled !== false);
           setCompositionEnabled(snapshot.compositionEnabled !== false);
@@ -1251,6 +1317,7 @@ function App() {
   }, [
     sessionReady,
     docs,
+    pendingRestoredDocs,
     active,
     mode,
     lineNumbers,
@@ -1351,7 +1418,7 @@ function App() {
     !!editorContextMenu && /[\u30a1-\u30f6\u30fd\u30fe]/.test(editorContextMenu.selection);
   if (!sessionReady) return <main className="window restoring">{t('Restoring your notes…')}</main>;
   return (
-    <main className="window">
+    <main className="window" data-mobile={layout.mobile} data-preview={layout.preview}>
       {!isDesktop && (
         <nav className="browser-brandbar" aria-label="Kanso Notepad">
           <img src={kansoMark} alt="" />
@@ -1359,88 +1426,50 @@ function App() {
             <strong>Kanso</strong>
             <span>Notepad</span>
           </span>
-          <BrowserHeaderActions />
+          <BrowserHeaderActions mobile={layout.mobile} />
+          {layout.mobile && <LanguageSelector />}
         </nav>
       )}
       <header className="topbar">
-        <div className="toolbar">
-          <button onClick={newFile} title={t('New file (Ctrl+N)')}>
-            <ToolbarIcon src={noteAddIcon} />
-            {t('New')}
-          </button>
-          <button
-            onClick={() => void openFile()}
-            title={isDesktop ? t('Open (Ctrl+O)') : t('Open from this browser (Ctrl+O)')}
-          >
-            <ToolbarIcon src={folderOpenIcon} />
-            {t('Open')}
-          </button>
-          <button onClick={save} title={t('Save (Ctrl+S)')}>
-            <ToolbarIcon src={saveIcon} />
-            {t('Save')}
-          </button>
-          <button onClick={() => void saveAll()} title={t('Save all (Ctrl+Alt+S)')}>
-            <ToolbarIcon src={saveIcon} />
-            {t('Save all')}
-          </button>
-          {!isDesktop && (
-            <>
-              <i />
-              <button
-                onClick={() => importInput.current?.click()}
-                title={t('Import a TXT or Kanso note')}
-              >
-                <ToolbarIcon src={fileUploadIcon} />
-                {t('Import')}
-              </button>
-              <button onClick={saveAsCurrent} title={t('Export this note (Ctrl+Shift+S)')}>
-                <ToolbarIcon src={fileDownloadIcon} />
-                {t('Export')}
-              </button>
-            </>
+        <NotepadToolbar
+          canCreate={docs.length < MAX_OPEN_TABS}
+          isDesktop={isDesktop}
+          mobile={layout.mobile}
+          settingsOpen={mobileSettingsOpen}
+          onSettings={() => {
+            setSuggestions(null);
+            setMobileSettingsOpen((value) => !value);
+          }}
+          fontSize={fontSize}
+          hasSelection={Boolean(
+            editor.current && editor.current.selectionStart !== editor.current.selectionEnd,
           )}
-          <i />
-          <button onClick={() => void copy(true)} title={t('Cut (Ctrl+X)')}>
-            <ToolbarIcon src={contentCutIcon} />
-            {t('Cut')}
-          </button>
-          <button onClick={() => void copy(false)} title={t('Copy (Ctrl+C)')}>
-            <ToolbarIcon src={contentCopyIcon} />
-            {t('Copy')}
-          </button>
-          <button onClick={() => void paste()} title={t('Paste (Ctrl+V)')}>
-            <ToolbarIcon src={contentPasteIcon} />
-            {t('Paste')}
-          </button>
-          <button onClick={undo} title={t('Undo (Ctrl+Z)')}>
-            <ToolbarIcon src={undoIcon} />
-            {t('Undo')}
-          </button>
-          <button onClick={redo} title={t('Redo (Ctrl+Y)')}>
-            <ToolbarIcon src={redoIcon} />
-            {t('Redo')}
-          </button>
-          <i />
-          <div className="text-size-control" role="group" aria-label={t('Editor text size')}>
-            <RepeatSizeButton
-              direction={-1}
-              disabled={fontSize <= MIN_FONT_SIZE}
-              onStep={() => setFontSize((size) => clampFontSize(size - 1))}
-            />
-            <output
-              aria-label={t('Current text size')}
-              title={t('Editor text size; also adjustable with Ctrl + mouse wheel')}
-            >
-              {fontSize} px
-            </output>
-            <RepeatSizeButton
-              direction={1}
-              disabled={fontSize >= MAX_FONT_SIZE}
-              onStep={() => setFontSize((size) => clampFontSize(size + 1))}
-            />
-          </div>
-        </div>
-        <LanguageSelector />
+          onSizeStep={(direction) => setFontSize((size) => clampFontSize(size + direction))}
+          actions={{
+            new: newFile,
+            open: () => void openFile(),
+            save,
+            saveAll: () => void saveAll(),
+            import: () => importInput.current?.click(),
+            export: saveAsCurrent,
+            cut: () => void copy(true),
+            copy: () => void copy(false),
+            copyAll: () => void copyAll(),
+            paste: () => void paste(),
+            undo,
+            redo,
+            toHiragana: () => convertSelection(false),
+            toKatakana: () => convertSelection(true),
+            translate: () =>
+              translateText(
+                editor.current?.value.slice(
+                  editor.current.selectionStart,
+                  editor.current.selectionEnd,
+                ) ?? '',
+              ),
+          }}
+        />
+        {!layout.mobile && <LanguageSelector />}
       </header>
       {!isDesktop && (
         <input
@@ -1453,79 +1482,97 @@ function App() {
       )}
       <div className="workspace">
         <div className="document-workspace">
-          <nav
-            ref={tabsElement}
-            className="tabs"
-            onDragOver={handleTabsDragOver}
-            onDragLeave={handleTabsDragLeave}
-            onDrop={handleTabsDrop}
-          >
-            {docs.map((d, index) => {
-              const dropSide =
-                tabDropTarget && 'id' in tabDropTarget && tabDropTarget.id === d.id
-                  ? tabDropTarget.position
-                  : tabDropTarget &&
-                      'edge' in tabDropTarget &&
-                      (tabDropTarget.edge === 'start' ? index === 0 : index === docs.length - 1)
-                    ? tabDropTarget.edge === 'start'
-                      ? 'before'
-                      : 'after'
-                    : null;
-              return (
-                <div
-                  key={d.id}
-                  data-tab-id={d.id}
-                  draggable
-                  onDragStart={(event) => {
-                    draggingTabRef.current = d.id;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', String(d.id));
-                    event.currentTarget.classList.add('dragging');
-                    setDraggingTab(d.id);
-                  }}
-                  onDragOver={(event) => handleTabDragOver(event, d.id)}
-                  onDrop={(event) => handleTabDrop(event, d.id)}
-                  onDragEnd={handleTabDragEnd}
-                  className={`tab ${d.id === active ? 'active' : ''} ${draggingTab === d.id ? 'dragging' : ''} ${dropSide ? `drop-${dropSide}` : ''}`}
-                  onClick={() => setActive(d.id)}
-                >
-                  <span className="tab-icon">
-                    {d.name.toLowerCase().endsWith('.txt') ? t('T') : '文'}
-                  </span>
-                  <span className="tab-name">
-                    {displayName(d)}
-                    {d.dirty ? ' •' : ''}
-                  </span>
-                  <button
-                    className="tab-close"
-                    draggable={false}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      closeTab(d.id);
-                    }}
-                    aria-label={t('Close {0}', { '0': displayName(d) })}
-                    title={t('Close {0}', { '0': d.name })}
-                  >
-                    <ToolbarIcon src={closeIcon} />
-                  </button>
-                </div>
-              );
-            })}
-            <button
-              className="tab-add"
-              onClick={newFile}
-              title={t('New tab')}
-              aria-label={t('New tab')}
+          {layout.mobile ? (
+            <MobileTabs
+              docs={docs}
+              active={active}
+              displayName={displayName}
+              onSelect={setActive}
+              onClose={(id) => void closeTab(id)}
+              onNew={newFile}
+            />
+          ) : (
+            <nav
+              ref={tabsElement}
+              className="tabs desktop-tabs"
+              aria-label={t('Open tabs')}
+              onDragOver={handleTabsDragOver}
+              onDragLeave={handleTabsDragLeave}
+              onDrop={handleTabsDrop}
             >
-              <ToolbarIcon src={addIcon} />
-            </button>
-          </nav>
+              {docs.map((d, index) => {
+                const dropSide =
+                  tabDropTarget && 'id' in tabDropTarget && tabDropTarget.id === d.id
+                    ? tabDropTarget.position
+                    : tabDropTarget &&
+                        'edge' in tabDropTarget &&
+                        (tabDropTarget.edge === 'start' ? index === 0 : index === docs.length - 1)
+                      ? tabDropTarget.edge === 'start'
+                        ? 'before'
+                        : 'after'
+                      : null;
+                return (
+                  <div
+                    key={d.id}
+                    data-tab-id={d.id}
+                    title={displayName(d)}
+                    draggable
+                    onDragStart={(event) => {
+                      draggingTabRef.current = d.id;
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', String(d.id));
+                      event.currentTarget.classList.add('dragging');
+                      setDraggingTab(d.id);
+                    }}
+                    onDragOver={(event) => handleTabDragOver(event, d.id)}
+                    onDrop={(event) => handleTabDrop(event, d.id)}
+                    onDragEnd={handleTabDragEnd}
+                    className={`tab ${d.id === active ? 'active' : ''} ${draggingTab === d.id ? 'dragging' : ''} ${dropSide ? `drop-${dropSide}` : ''}`}
+                    onClick={() => setActive(d.id)}
+                  >
+                    <span className="tab-icon">
+                      {d.name.toLowerCase().endsWith('.txt') ? t('T') : '文'}
+                    </span>
+                    <span className="tab-name">
+                      {displayName(d)}
+                      {d.dirty ? ' •' : ''}
+                    </span>
+                    <button
+                      className="tab-close"
+                      draggable={false}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        closeTab(d.id);
+                      }}
+                      aria-label={t('Close {0}', { '0': displayName(d) })}
+                      title={t('Close {0}', { '0': d.name })}
+                    >
+                      <ToolbarIcon src={closeIcon} />
+                    </button>
+                  </div>
+                );
+              })}
+              <button
+                className="tab-add"
+                onClick={newFile}
+                disabled={docs.length >= MAX_OPEN_TABS}
+                title={
+                  docs.length >= MAX_OPEN_TABS
+                    ? t('Tab limit reached ({0})', { 0: MAX_OPEN_TABS })
+                    : t('New tab')
+                }
+                aria-label={t('New tab')}
+              >
+                <ToolbarIcon src={addIcon} />
+              </button>
+            </nav>
+          )}
           <section
             onContextMenu={handleEditorContextMenu}
             className={`editor-area ${furiganaEnabled ? 'furigana-on' : ''}`}
             style={{ '--editor-font-size': `${fontSize}px` } as CSSProperties}
           >
-            {lineNumbers && (
+            {lineNumbers && !layout.mobile && (
               <aside
                 className="gutter"
                 aria-hidden="true"
@@ -1582,7 +1629,7 @@ function App() {
                   editor.current = el as HTMLTextAreaElement | null;
                 }}
                 mode={mode}
-                katakana={capsLock}
+                katakana={layout.mobile ? mobileKatakana : capsLock}
                 className="editor"
                 placeholder={t('Start writing…')}
               />
@@ -1604,15 +1651,39 @@ function App() {
               {t(status)}
             </div>
             <div className="status-right">
-              <button
-                onClick={() => setLineNumbers((v) => !v)}
-                className={`line-toggle ${lineNumbers ? 'active' : ''}`}
-                title={t('Show or hide row numbers on the left side of the text editor')}
-                aria-label={t('Line numbers')}
-                aria-pressed={lineNumbers}
-              >
-                <ToolbarIcon src={formatListNumberedIcon} />
-              </button>
+              {layout.mobile && mode === 'kana' && (
+                <div className="mobile-script-switch" aria-label={t('Kana script')}>
+                  <button
+                    type="button"
+                    aria-label={t('Hiragana')}
+                    aria-pressed={!mobileKatakana}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => setMobileKatakana(false)}
+                  >
+                    あ
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('Katakana')}
+                    aria-pressed={mobileKatakana}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => setMobileKatakana(true)}
+                  >
+                    ア
+                  </button>
+                </div>
+              )}
+              {!layout.mobile && (
+                <button
+                  onClick={() => setLineNumbers((v) => !v)}
+                  className={`line-toggle ${lineNumbers ? 'active' : ''}`}
+                  title={t('Show or hide row numbers on the left side of the text editor')}
+                  aria-label={t('Line numbers')}
+                  aria-pressed={lineNumbers}
+                >
+                  <ToolbarIcon src={formatListNumberedIcon} />
+                </button>
+              )}
               {kanjiSuggestionsEnabled && (
                 <button
                   className={`line-toggle ${compositionEnabled ? 'active' : ''}`}
@@ -1672,7 +1743,11 @@ function App() {
             </div>
           </footer>
         </div>
-        <aside className="settings-rail" aria-label={t('Editor settings')}>
+        <aside
+          id="editor-settings"
+          className={mobileSettingsOpen ? 'settings-rail is-open' : 'settings-rail'}
+          aria-label={t('Editor settings')}
+        >
           <h2 className="rail-section-label">{t('Features')}</h2>
           <button
             className={`rail-button rail-toggle ${furiganaEnabled ? 'selected' : ''}`}
@@ -1683,6 +1758,7 @@ function App() {
           >
             <span className="rail-glyph">振</span>
             <span className={`rail-dot ${furiganaEnabled ? 'on' : ''}`} />
+            <span className="mobile-control-label">{t('Furigana')}</span>
           </button>
           <button
             className={`rail-button rail-toggle ${kanjiSuggestionsEnabled ? 'selected' : ''}`}
@@ -1705,6 +1781,7 @@ function App() {
           >
             <span className="rail-glyph">漢</span>
             <span className={`rail-dot ${kanjiSuggestionsEnabled ? 'on' : ''}`} />
+            <span className="mobile-control-label">{t('Kanji suggestions')}</span>
           </button>
           <button
             className={`rail-button rail-mode rail-toggle ${mode === 'kana' ? 'selected' : ''}`}
@@ -1715,6 +1792,9 @@ function App() {
           >
             <span className="rail-glyph">{mode === 'kana' ? 'あ' : 'A'}</span>
             <span className={`rail-dot ${mode === 'kana' ? 'on' : ''}`} />
+            <span className="mobile-control-label">
+              {mode === 'kana' ? t('あ Kana') : t('A System')}
+            </span>
           </button>
           <button
             className="rail-button rail-theme"
@@ -1723,21 +1803,71 @@ function App() {
             aria-label={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
           >
             {theme === 'dark' ? '☀' : '☾'}
+            <span className="mobile-control-label">
+              {theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
+            </span>
           </button>
-          <h2 className="rail-section-label rail-help-label">{t('Help')}</h2>
-          <button
-            className="rail-button rail-keyboard"
-            title={t('Kana keyboard')}
-            aria-label={t('Kana keyboard')}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setSuggestions(null);
-              setKeyboardReferenceOpen(true);
-            }}
-          >
-            <ToolbarIcon src={keyboardIcon} />
-          </button>
+          <div className="rail-bottom">
+            {layout.development && (
+              <>
+                <h2
+                  className="rail-section-label rail-development-label"
+                  title={t('Development')}
+                  aria-label={t('Development')}
+                >
+                  Dev
+                </h2>
+                <button
+                  type="button"
+                  className={
+                    layout.preview ? 'rail-button rail-toggle selected' : 'rail-button rail-toggle'
+                  }
+                  aria-label={t('Force mobile layout')}
+                  title={t('Force mobile layout')}
+                  aria-pressed={layout.preview}
+                  onClick={() => {
+                    layout.togglePreview();
+                    setMobileSettingsOpen(false);
+                  }}
+                >
+                  <ToolbarIcon src={smartphoneIcon} />
+                  <span className="mobile-control-label">{t('Force mobile layout')}</span>
+                </button>
+              </>
+            )}
+            <h2 className="rail-section-label rail-help-label">{t('Help')}</h2>
+            <button
+              className="rail-button rail-keyboard"
+              title={t('Kana keyboard')}
+              aria-label={t('Kana keyboard')}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setSuggestions(null);
+                setKeyboardReferenceOpen(true);
+              }}
+            >
+              <ToolbarIcon src={keyboardIcon} />
+              <span className="mobile-control-label">{t('Kana keyboard')}</span>
+            </button>
+          </div>
+          {layout.mobile && (
+            <button
+              type="button"
+              className="secondary mobile-settings-close"
+              onClick={() => setMobileSettingsOpen(false)}
+            >
+              {t('Close')}
+            </button>
+          )}
         </aside>
+        {layout.mobile && mobileSettingsOpen && (
+          <button
+            type="button"
+            className="mobile-settings-backdrop"
+            aria-label={t('Close')}
+            onClick={() => setMobileSettingsOpen(false)}
+          />
+        )}
       </div>
       {suggestions &&
         suggestionAnchor &&
@@ -1751,7 +1881,11 @@ function App() {
           >
             <div className="candidate-heading">
               <span className="candidate-reading">{suggestions.reading}</span>
-              <span className="candidate-hint">{t('↑↓ choose · Tab insert · Esc close')}</span>
+              <span className="candidate-hint">
+                {layout.mobile
+                  ? t('Tap a candidate to insert')
+                  : t('↑↓ choose · Tab insert · Esc close')}
+              </span>
             </div>
             <div className="candidate-list" ref={candidateList}>
               {suggestions.items.map((item, index) => (
@@ -1760,6 +1894,9 @@ function App() {
                   role="option"
                   aria-selected={index === suggestions.selected}
                   className={`candidate-option ${index === suggestions.selected ? 'selected' : ''}`}
+                  onPointerDown={(event) => {
+                    if (layout.mobile) event.preventDefault();
+                  }}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setSuggestions((s) => (s ? { ...s, selected: index } : s))}
                   onClick={() => acceptSuggestion(index)}
@@ -1842,7 +1979,7 @@ function App() {
           isDesktop={isDesktop}
           mode={mode}
           setMode={setMode}
-          capsLock={capsLock}
+          capsLock={layout.mobile ? mobileKatakana : capsLock}
           filenameInput={filenameInput}
           setCaretVersion={setCaretVersion}
           handleFilenameKeyDown={handleFilenameKeyDown}
@@ -1859,6 +1996,13 @@ function App() {
           <section className="save-modal library-modal">
             <div className="modal-icon">文</div>
             <h2>{t('Open a saved note')}</h2>
+            {docs.length >= MAX_OPEN_TABS && (
+              <p>
+                {t('You can open up to {0} tabs. Close a tab before opening another.', {
+                  0: MAX_OPEN_TABS,
+                })}
+              </p>
+            )}
             <p>
               {t(
                 'These notes are stored in this browser on this device. Clearing browser site data can remove them; export a backup to keep a copy.',
@@ -1871,7 +2015,14 @@ function App() {
                   const preview = decoded.text.replace(/\s+/g, ' ').trim();
                   return (
                     <div key={note.id} className="browser-note-row">
-                      <button className="browser-note" onClick={() => openBrowserDocument(note)}>
+                      <button
+                        className="browser-note"
+                        disabled={
+                          docs.length >= MAX_OPEN_TABS &&
+                          !docs.some((doc) => doc.browserId === note.id)
+                        }
+                        onClick={() => openBrowserDocument(note)}
+                      >
                         <span className="browser-note-title">{note.name}</span>
                         <span className="browser-note-preview">{preview || t('Empty note')}</span>
                         <span className="browser-note-date">

@@ -13,6 +13,8 @@ export type SessionSnapshot = {
   version: 1;
   settingsRevision?: number;
   docs: SessionDocument[];
+  /** Notes from an older session beyond the open-tab limit, recovered as tabs close. */
+  pendingDocs?: SessionDocument[];
   active: number;
   mode: 'kana' | 'system';
   lineNumbers: boolean;

@@ -146,10 +146,67 @@ body {
   color: #a19a8f;
 }
 .tab-name {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   flex: 1;
+}
+
+/* Desktop tabs shrink within the strip instead of pushing later tabs offscreen. */
+.desktop-tabs {
+  min-width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.desktop-tabs .tab {
+  container: document-tab / inline-size;
+  flex: 0 1 150px;
+  min-width: 0;
+  padding-inline: 0;
+  justify-content: center;
+}
+/* Keep the original inset, releasing it only when the tab becomes compact. */
+.desktop-tabs .tab-icon {
+  margin-left: 10px;
+}
+.desktop-tabs .tab-close {
+  margin-right: 10px;
+}
+.desktop-tabs .tab-add {
+  flex-shrink: 0;
+}
+@container document-tab (max-width: 95px) {
+  .desktop-tabs .tab-icon {
+    display: none;
+  }
+  .desktop-tabs .tab-name {
+    margin-left: 10px;
+  }
+}
+@container document-tab (max-width: 55px) {
+  .desktop-tabs .tab-name {
+    display: none;
+  }
+  .desktop-tabs .tab-icon {
+    display: block;
+    margin-left: 0;
+  }
+  .desktop-tabs .tab-close {
+    display: none;
+    margin-right: 0;
+  }
+  .desktop-tabs .tab.active .tab-icon {
+    display: none;
+  }
+  .desktop-tabs .tab.active .tab-close {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    flex-shrink: 0;
+  }
 }
 .tab-close,
 .tab-add {

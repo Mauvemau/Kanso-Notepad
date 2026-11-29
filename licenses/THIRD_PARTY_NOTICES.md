@@ -25,7 +25,7 @@ Kanso-authored code is licensed under the repository-root [AGPL-3.0-only license
 ## Google Material Symbols Rounded
 
 - **Source:** [google/material-design-icons](https://github.com/google/material-design-icons), pinned commit [`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7).
-- **Bundled files:** `assets/icons/material-symbols-rounded/*.svg` (toolbar, tab, footer, and browser-header icons, including New, Open, Save, Import, Export, Cut, Copy, Paste, Undo, Redo, Add, Close, Format List Numbered, Keyboard, and Bug Report).
+- **Bundled files:** `assets/icons/material-symbols-rounded/*.svg` (toolbar, tab, footer, and browser-header icons, including New, Open, Save, Import, Export, Cut, Copy, Paste, Undo, Redo, Add, Close, Format List Numbered, Keyboard, Settings, Smartphone, and Bug Report).
 - **License:** Apache License 2.0. The full license text is included in [MATERIAL-SYMBOLS-APACHE-2.0.txt](MATERIAL-SYMBOLS-APACHE-2.0.txt).
 - Google requests attribution in an About screen as a courtesy but does not require it. These icon files remain Apache-2.0 licensed and are not relicensed under Kanso's AGPL license.
 
