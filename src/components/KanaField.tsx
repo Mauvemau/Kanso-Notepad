@@ -135,6 +135,8 @@ export function KanaField({
     className,
     placeholder,
     autoFocus,
+    autoCapitalize: 'off',
+    autoCorrect: 'off',
     spellCheck: false,
   };
   return multiline ? <textarea {...props} /> : <input {...props} />;
