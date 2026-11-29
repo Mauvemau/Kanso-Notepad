@@ -239,6 +239,12 @@ function App() {
     })();
     return converterInit.current;
   };
+  useEffect(() => {
+    if (!sessionReady) return;
+    // Warm the shared engine without delaying the editor or creating another worker.
+    // Initialization failures already update the status; later requests can retry.
+    void ensureConverter().catch(() => undefined);
+  }, [sessionReady]);
   const changeText = (id: number, text: string, added: FuriganaAnnotation[] = []) => {
     const doc = docs.find((d) => d.id === id);
     if (!doc || doc.text === text) return;
