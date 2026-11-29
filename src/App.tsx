@@ -1795,7 +1795,6 @@ function App() {
           className={mobileSettingsOpen ? 'settings-rail is-open' : 'settings-rail'}
           aria-label={t('Editor settings')}
         >
-          <h2 className="rail-section-label">{t('Features')}</h2>
           <button
             className={`rail-button rail-toggle ${furiganaEnabled ? 'selected' : ''}`}
             onClick={() => setFuriganaEnabled((v) => !v)}

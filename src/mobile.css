@@ -65,10 +65,6 @@ html[data-platform='browser'][data-layout='mobile'] body {
   padding: 5px;
   gap: 3px;
 }
-.window[data-mobile='true'] .language-flag {
-  width: 16px;
-  height: 12px;
-}
 .window[data-mobile='true'] .topbar {
   height: 46px;
   padding: 0 6px;
@@ -244,7 +240,7 @@ html[data-platform='browser'][data-layout='mobile'] body {
 .window[data-mobile='true'] .settings-rail {
   display: none;
   position: absolute;
-  z-index: 25;
+  z-index: 35;
   top: 0;
   right: 0;
   width: min(280px, calc(100% - 16px));
@@ -292,7 +288,7 @@ html[data-platform='browser'][data-layout='mobile'] body {
 .window[data-mobile='true'] .mobile-settings-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 34;
   border: 0;
   border-radius: 0;
   padding: 0;

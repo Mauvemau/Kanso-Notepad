@@ -238,9 +238,10 @@ body {
   overflow: hidden;
 }
 .gutter {
-  width: 58px;
+  width: max-content;
+  min-width: 32px;
   flex: none;
-  padding: 17px 12px 24px 0;
+  padding: 17px 7px 24px;
   text-align: right;
   overflow: hidden;
   color: #b7b1a6;
@@ -943,7 +944,7 @@ html[data-theme='dark'] .kanji-toggle.selected {
   align-self: stretch;
   flex-shrink: 0;
   margin: 0 -2px;
-  padding-bottom: 1px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--control-border);
   color: var(--control-ink);
   text-align: center;
@@ -2106,12 +2107,6 @@ html[data-theme='dark'] .header-github {
 .language-trigger:hover,
 .language-trigger[aria-expanded='true'] {
   background: var(--control-hover);
-}
-.language-flag {
-  display: block;
-  flex: none;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px #0002;
 }
 .language-menu {
   position: absolute;
