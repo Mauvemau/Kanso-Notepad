@@ -187,5 +187,6 @@
   "Recovered {0} from the previous session.": "Recovered {0} from the previous session.",
   "{0} additional notes are preserved and will reopen as you close tabs.": "{0} additional notes are preserved and will reopen as you close tabs.",
   "More suggestions ({0})": "More suggestions ({0})",
-  "Fewer suggestions": "Fewer suggestions"
+  "Fewer suggestions": "Fewer suggestions",
+  "Loading Japanese dictionary…": "Loading Japanese dictionary…"
 }

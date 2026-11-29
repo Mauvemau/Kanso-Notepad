@@ -200,12 +200,20 @@ function App() {
         const connection = window.Hechima.connectWorker(worker, {
           maxCands: 30,
           onProgress: (loaded, total) => {
-            if (total)
-              setStatus(
-                message('Loading Japanese dictionary… {0}%', {
-                  '0': Math.round((loaded / total) * 100),
-                }),
-              );
+            if (converterGeneration.current !== generation) return;
+            const knownTotal =
+              Number.isFinite(total) &&
+              total > 0 &&
+              Number.isFinite(loaded) &&
+              loaded >= 0 &&
+              loaded <= total;
+            setStatus(
+              knownTotal
+                ? message('Loading Japanese dictionary… {0}%', {
+                    '0': Math.round((loaded / total) * 100),
+                  })
+                : message('Loading Japanese dictionary…'),
+            );
           },
         });
         converter.current = connection;

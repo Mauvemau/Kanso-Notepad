@@ -187,5 +187,6 @@
   "Recovered {0} from the previous session.": "Se recuperó {0} de la sesión anterior.",
   "{0} additional notes are preserved and will reopen as you close tabs.": "Se conservaron {0} notas adicionales que se abrirán a medida que cierres pestañas.",
   "More suggestions ({0})": "Más sugerencias ({0})",
-  "Fewer suggestions": "Menos sugerencias"
+  "Fewer suggestions": "Menos sugerencias",
+  "Loading Japanese dictionary…": "Cargando el diccionario japonés…"
 }

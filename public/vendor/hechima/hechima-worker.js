@@ -87,7 +87,11 @@
 	async function fetchDictionaryBody(dataUrl, gzipped) {
 		const res = await fetch(new URL(dataUrl, self.location.href).href);
 		if (!res.ok) throw new Error(`辞書の取得に失敗 (HTTP ${res.status}: ${dataUrl})`);
-		const total = Number(res.headers.get("content-length")) || 0;
+		// Kanso: Fetch exposes decoded bytes, while Content-Length can describe
+		// the HTTP-compressed transfer. Only compare sizes in the same encoding.
+		const encoding = res.headers.get("content-encoding");
+		const contentLength = Number(res.headers.get("content-length"));
+		const total = (!encoding || encoding.toLowerCase() === "identity") && Number.isFinite(contentLength) && contentLength > 0 ? contentLength : 0;
 		let buf;
 		if (res.body && res.body.getReader) {
 			const reader = res.body.getReader();
@@ -101,7 +105,7 @@
 				self.postMessage({
 					type: "progress",
 					loaded: n,
-					total
+					total: n <= total ? total : 0
 				});
 			}
 			buf = new Uint8Array(n);
@@ -120,6 +124,7 @@
 			buf = new Uint8Array(await new Response(stream).arrayBuffer());
 		}
 		if (!buf.length || buf[0] === 60) throw new Error("mozc.data が不正（未配備で HTML が返った可能性）");
+		self.postMessage({ type: "progress", loaded: buf.length, total: buf.length });
 		return buf;
 	}
 	/**
