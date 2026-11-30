@@ -14,7 +14,8 @@ async function generateAppIcons() {
   await runIconsTool({ inputFile, outputFormat: 'ico', outDir });
   await runIconsTool({ inputFile, outputFormat: 'icns', outDir });
   await fs.copyFile(path.join(linuxDirectory, '512x512.png'), path.join(outDir, 'icon.png'));
-  console.log('Generated native app icons from assets/icon.svg.');
+  await fs.copyFile(path.join(outDir, 'icon.ico'), path.join(appDirectory, 'public/favicon.ico'));
+  console.log('Generated native app icons and browser favicon from assets/icon.svg.');
 }
 
 if (require.main === module) {
