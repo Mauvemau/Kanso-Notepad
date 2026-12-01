@@ -147,6 +147,12 @@ function buildMenu() {
         { label: t('Cut'), click: () => sendMenuAction('cut') },
         { label: t('Copy'), click: () => sendMenuAction('copy') },
         { label: t('Paste'), click: () => sendMenuAction('paste') },
+        { type: 'separator' },
+        {
+          label: t('Find'),
+          accelerator: 'CommandOrControl+F',
+          click: () => sendMenuAction('find'),
+        },
       ],
     },
     {

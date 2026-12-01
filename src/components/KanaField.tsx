@@ -18,6 +18,8 @@ type KanaFieldProps = {
   placeholder?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => void;
   onSelectionChange?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   onCaretNavigation?: () => void;
   onWheel?: (event: globalThis.WheelEvent) => void;
   autoFocus?: boolean;
@@ -37,6 +39,8 @@ export function KanaField({
   placeholder,
   onKeyDown,
   onSelectionChange,
+  onFocus,
+  onBlur,
   onCaretNavigation,
   onWheel,
   autoFocus,
@@ -196,7 +200,11 @@ export function KanaField({
     onChange: (e: any) => onChange(e.target.value),
     onKeyDown: handleKey,
     onSelect: () => onSelectionChange?.(),
-    onFocus: () => controller?.remember(inputHandle),
+    onFocus: () => {
+      controller?.remember(inputHandle);
+      onFocus?.();
+    },
+    onBlur,
     onCompositionStart: () => {
       composing.current = true;
     },

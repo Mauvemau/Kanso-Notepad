@@ -14,6 +14,7 @@ import contentPasteIcon from '../../assets/icons/material-symbols-rounded/conten
 import undoIcon from '../../assets/icons/material-symbols-rounded/undo.svg';
 import redoIcon from '../../assets/icons/material-symbols-rounded/redo.svg';
 import settingsIcon from '../../assets/icons/material-symbols-rounded/settings.svg';
+import searchIcon from '../../assets/icons/material-symbols-rounded/search.svg';
 
 type Action =
   | 'new'
@@ -28,6 +29,7 @@ type Action =
   | 'paste'
   | 'undo'
   | 'redo'
+  | 'find'
   | 'toHiragana'
   | 'toKatakana'
   | 'translate';
@@ -99,6 +101,9 @@ export function NotepadToolbar({
     { id: 'paste', label: t('Paste'), title: t('Paste (Ctrl+V)'), icon: contentPasteIcon },
     { id: 'undo', label: t('Undo'), title: t('Undo (Ctrl+Z)'), icon: undoIcon },
     { id: 'redo', label: t('Redo'), title: t('Redo (Ctrl+Y)'), icon: redoIcon },
+    ...(!mobile
+      ? [{ id: 'find', label: t('Find'), title: t('Find in this note (Ctrl+F)'), icon: searchIcon }]
+      : []),
     ...(mobile
       ? [{ id: 'copyAll', label: t('Copy'), title: t('Copy all text'), icon: contentCopyIcon }]
       : []),

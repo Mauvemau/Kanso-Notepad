@@ -7,6 +7,7 @@ import { KanaInputProvider } from './components/KanaInputProvider';
 import './style.css';
 import './mobile.css';
 import './keyboardLayouts.css';
+import './search.css';
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <LocalizationProvider>

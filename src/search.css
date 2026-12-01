@@ -1,0 +1,82 @@
+.note-search {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--prompt-border);
+  background: var(--prompt-surface);
+  color: var(--prompt-text);
+  font-size: 12px;
+}
+.note-search .filename {
+  width: min(320px, 35vw);
+  min-width: 80px;
+  height: 32px;
+  padding: 4px 9px;
+}
+.note-search output {
+  min-width: 80px;
+  color: var(--prompt-muted);
+}
+.note-search .filename-mode-toggle,
+.search-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  min-width: 30px;
+  padding: 3px 7px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 5px;
+  background: var(--prompt-field);
+  color: var(--prompt-text);
+  cursor: pointer;
+}
+.search-control:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+.search-control[aria-pressed='true'] {
+  background: var(--control-selected);
+  color: var(--control-ink);
+}
+.search-control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.search-highlights {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: max-content;
+  min-width: 100%;
+  padding: 17px 22px 30px;
+  white-space: pre;
+  tab-size: 4;
+  font:
+    var(--editor-font-size, 15px)/1.85 'Noto Sans JP Variable',
+    'Yu Gothic UI',
+    Meiryo,
+    sans-serif;
+  letter-spacing: 0.015em;
+  color: transparent;
+  pointer-events: none;
+}
+.furigana-on .search-highlights {
+  line-height: calc(var(--editor-font-size, 15px) * 2.6667);
+}
+.search-highlights mark {
+  color: transparent;
+  background: #e4c95b66;
+}
+.search-highlights mark[data-current='true'] {
+  background: #e1a32899;
+  outline: 1px solid #a16c12;
+}
+html[data-theme='dark'] .search-highlights mark {
+  background: #d5ba4d40;
+}
+html[data-theme='dark'] .search-highlights mark[data-current='true'] {
+  background: #c9973477;
+  outline-color: #e8c674;
+}

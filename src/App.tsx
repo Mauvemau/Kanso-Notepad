@@ -1,4 +1,7 @@
 import { useFloatingKeyboard } from './hooks/useFloatingKeyboard';
+import { useNoteSearch } from './hooks/useNoteSearch';
+import { NoteSearchBar } from './components/NoteSearchBar';
+import { SearchHighlights } from './components/SearchHighlights';
 import { FloatingJisKeyboard } from './components/FloatingJisKeyboard';
 import { useTypingLayout } from './hooks/useTypingLayout';
 import { effectiveTypingLayout } from './typingLayout';
@@ -104,6 +107,8 @@ function App() {
   const [saveDialog, setSaveDialog] = useState<SaveDialogState | null>(null);
   const [browserNotes, setBrowserNotes] = useState<BrowserSavedDocument[] | null>(null);
   const filenameInput = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [editorContextMenu, setEditorContextMenu] = useState<{
     left: number;
     top: number;
@@ -130,7 +135,7 @@ function App() {
   useSuggestionFocusRefresh(refreshSuggestions);
   const [suggestions, setSuggestions] = useState<{
     docId: number;
-    field: 'editor' | 'filename';
+    field: 'editor' | 'filename' | 'search';
     start: number;
     end: number;
     reading: string;
@@ -153,6 +158,47 @@ function App() {
   const suppressedReading = useRef('');
   const conversionBoundaries = useRef<Record<number, { end: number; prefix: string }>>({});
   const current = docs.find((d) => d.id === active) ?? docs[0];
+  const search = useNoteSearch(current.text, current.id);
+  const openSearch = () => {
+    if (
+      layout.mobile ||
+      saveDialog ||
+      browserNotes ||
+      bindingsOpen ||
+      keyboardReferenceOpen ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    if (!search.open && document.activeElement === editor.current) {
+      const selected = current.text.slice(
+        editor.current?.selectionStart,
+        editor.current?.selectionEnd,
+      );
+      if (selected && !selected.includes('\n')) search.setQuery(selected);
+    }
+    search.setOpen(true);
+    setSuggestions(null);
+    requestAnimationFrame(() => {
+      searchInput.current?.focus();
+      searchInput.current?.select();
+    });
+  };
+  const closeSearch = () => {
+    search.setOpen(false);
+    setSearchFocused(false);
+    setSuggestions(null);
+    const match = search.matches[search.index];
+    requestAnimationFrame(() => {
+      editor.current?.focus();
+      if (match) editor.current?.setSelectionRange(match.start, match.end);
+    });
+  };
+  useEffect(() => {
+    if (layout.mobile) {
+      search.setOpen(false);
+      setSearchFocused(false);
+    }
+  }, [layout.mobile]);
   const compositionActive = compositionEnabled && kanjiSuggestionsEnabled && mode === 'kana';
   const getComposition = () => {
     let session = compositions.current.get(active);
@@ -966,10 +1012,19 @@ function App() {
       setSuggestions(null);
       return;
     }
-    const field = saveDialog ? 'filename' : 'editor';
-    const value = saveDialog?.name ?? current.text;
+    const field = saveDialog ? 'filename' : searchFocused && search.open ? 'search' : 'editor';
+    const value = saveDialog?.name ?? (field === 'search' ? search.query : current.text);
+    if (search.open && !searchFocused && document.activeElement !== editor.current && !saveDialog) {
+      setSuggestions(null);
+      return;
+    }
     const timer = window.setTimeout(() => {
-      const el = field === 'filename' ? filenameInput.current : editor.current;
+      const el =
+        field === 'filename'
+          ? filenameInput.current
+          : field === 'search'
+            ? searchInput.current
+            : editor.current;
       if (mode !== 'kana' || !el) {
         setSuggestions(null);
         return;
@@ -1020,6 +1075,9 @@ function App() {
     active,
     current.text,
     saveDialog?.name,
+    search.query,
+    search.open,
+    searchFocused,
     mode,
     caretVersion,
     kanjiSuggestionsEnabled,
@@ -1063,15 +1121,25 @@ function App() {
       setSuggestionAnchor(null);
       return;
     }
-    const el = suggestions.field === 'filename' ? filenameInput.current : editor.current;
+    const el =
+      suggestions.field === 'filename'
+        ? filenameInput.current
+        : suggestions.field === 'search'
+          ? searchInput.current
+          : editor.current;
     if (!el) return;
     const update = () => {
       const style = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
-      const text = suggestions.field === 'filename' ? (saveDialog?.name ?? '') : current.text;
+      const text =
+        suggestions.field === 'filename'
+          ? (saveDialog?.name ?? '')
+          : suggestions.field === 'search'
+            ? search.query
+            : current.text;
       const before = text.slice(0, suggestions.end);
       const line =
-        suggestions.field === 'filename' ? before : before.slice(before.lastIndexOf('\n') + 1);
+        suggestions.field !== 'editor' ? before : before.slice(before.lastIndexOf('\n') + 1);
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
       if (!context) return;
@@ -1082,15 +1150,12 @@ function App() {
         8,
         Math.min(
           window.innerWidth - 360,
-          rect.left +
-            (parseFloat(style.paddingLeft) || 0) +
-            width -
-            (suggestions.field === 'editor' ? (el as HTMLTextAreaElement).scrollLeft : 0),
+          rect.left + (parseFloat(style.paddingLeft) || 0) + width - el.scrollLeft,
         ),
       );
       const lineHeight = parseFloat(style.lineHeight) || 28;
       let top =
-        suggestions.field === 'filename'
+        suggestions.field !== 'editor'
           ? rect.bottom + 4
           : rect.top +
             (parseFloat(style.paddingTop) || 0) +
@@ -1115,6 +1180,7 @@ function App() {
   }, [
     suggestions,
     saveDialog?.name,
+    search.query,
     current.text,
     editorScroll,
     editorScrollLeft,
@@ -1125,15 +1191,17 @@ function App() {
     if (!suggestions || suggestions.docId !== active) return;
     const candidate = suggestions.items[index];
     if (candidate === undefined) return;
-    if (suggestions.field === 'filename') {
-      const name = saveDialog?.name ?? '';
+    if (suggestions.field !== 'editor') {
+      const name = suggestions.field === 'search' ? search.query : (saveDialog?.name ?? '');
       const value = name.slice(0, suggestions.start) + candidate.text + name.slice(suggestions.end);
-      setSaveDialog((s) => (s ? { ...s, name: value } : s));
+      if (suggestions.field === 'search') search.setQuery(value);
+      else setSaveDialog((s) => (s ? { ...s, name: value } : s));
       void converter.current?.learn(candidate.segments);
       setSuggestions(null);
       requestAnimationFrame(() => {
-        filenameInput.current?.focus();
-        filenameInput.current?.setSelectionRange(
+        const input = suggestions.field === 'search' ? searchInput.current : filenameInput.current;
+        input?.focus();
+        input?.setSelectionRange(
           suggestions.start + candidate.text.length,
           suggestions.start + candidate.text.length,
         );
@@ -1228,11 +1296,19 @@ function App() {
         return;
       }
     }
+    if (event.key === 'Escape' && search.open && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      closeSearch();
+    }
   };
-  const handleFilenameKeyDown = (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+  const handleAuxiliaryKeyDown = (
+    event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
+    field: 'filename' | 'search',
+  ) => {
+    if (event.nativeEvent.isComposing || event.key === 'Process') return;
     if (
       suggestions &&
-      suggestions.field === 'filename' &&
+      suggestions.field === field &&
       suggestions.docId === active &&
       mode === 'kana'
     ) {
@@ -1270,9 +1346,14 @@ function App() {
     }
     if (event.key === 'Enter') {
       event.preventDefault();
-      void finishSave();
+      if (field === 'search') search.navigate(event.shiftKey ? -1 : 1);
+      else void finishSave();
     }
-    if (event.key === 'Escape') setSaveDialog(null);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (field === 'search') closeSearch();
+      else setSaveDialog(null);
+    }
   };
   const makeSnapshot = (): SessionSnapshot => {
     const savedDocs = docs
@@ -1404,6 +1485,7 @@ function App() {
   useEffect(() => {
     if (!window.kanso) return;
     const stopMenu = window.kanso.onMenuAction((action) => {
+      if (action === 'find') openSearch();
       if (keyboardReferenceOpen || bindingsOpen) return;
       if (action === 'new') newFile();
       if (action === 'open') void openFile();
@@ -1447,6 +1529,11 @@ function App() {
       const target = e.target;
       const inEditor = target instanceof HTMLTextAreaElement && target.classList.contains('editor');
       const key = e.key.toLowerCase();
+      if (key === 'f' && !e.altKey && !layout.mobile) {
+        e.preventDefault();
+        openSearch();
+        return;
+      }
       if (!isDesktop) {
         if (e.altKey && key === 's') {
           e.preventDefault();
@@ -1531,6 +1618,7 @@ function App() {
             paste: () => void paste(),
             undo,
             redo,
+            find: openSearch,
             toHiragana: () => convertSelection(false),
             toKatakana: () => convertSelection(true),
             translate: () =>
@@ -1640,23 +1728,70 @@ function App() {
               </button>
             </nav>
           )}
+          {search.open && !layout.mobile && (
+            <NoteSearchBar
+              query={search.query}
+              onChange={(value) => {
+                search.setQuery(value);
+                setSuggestions(null);
+              }}
+              mode={mode}
+              onToggleMode={() => {
+                setMode((m) => (m === 'kana' ? 'system' : 'kana'));
+                requestAnimationFrame(() => searchInput.current?.focus());
+              }}
+              typingLayout={activeTypingLayout}
+              inputRef={searchInput}
+              onFocus={() => {
+                suppressedReading.current = '';
+                setSearchFocused(true);
+                refreshSuggestions();
+              }}
+              onBlur={() => {
+                setSearchFocused(false);
+                setSuggestions(null);
+              }}
+              onSelectionChange={refreshSuggestions}
+              onKeyDown={(event) => handleAuxiliaryKeyDown(event, 'search')}
+              count={search.matches.length}
+              index={search.index}
+              caseSensitive={search.caseSensitive}
+              onToggleCase={() => search.setCaseSensitive((value) => !value)}
+              onNavigate={search.navigate}
+              onClose={closeSearch}
+            />
+          )}
           <section
             onContextMenu={handleEditorContextMenu}
             className={`editor-area ${furiganaEnabled ? 'furigana-on' : ''}`}
             style={{ '--editor-font-size': `${fontSize}px` } as CSSProperties}
           >
             {lineNumbers && !layout.mobile && (
-              <aside
-                className="gutter"
-                aria-hidden="true"
-                style={{ transform: `translateY(${-editorScroll}px)` }}
-              >
-                {Array.from({ length: lineCount }, (_, i) => (
-                  <div key={i}>{i + 1}</div>
-                ))}
+              <aside className="gutter" aria-hidden="true">
+                <div
+                  className="gutter-lines"
+                  style={{ transform: `translateY(${-editorScroll}px)` }}
+                >
+                  {Array.from({ length: lineCount }, (_, i) => (
+                    <div key={i}>{i + 1}</div>
+                  ))}
+                </div>
               </aside>
             )}
             <div className="editor-layer">
+              {search.open && !layout.mobile && (
+                <SearchHighlights
+                  key={`search-${current.id}`}
+                  text={current.text}
+                  matches={search.matches}
+                  index={search.index}
+                  scrollTop={editorScroll}
+                  scrollLeft={editorScrollLeft}
+                  editor={editor}
+                  fontSize={fontSize}
+                  furigana={furiganaEnabled}
+                />
+              )}
               {furiganaEnabled && (
                 <div
                   className="furigana-scroll"
@@ -2097,7 +2232,7 @@ function App() {
           katakana={layout.mobile && mobileKatakana}
           filenameInput={filenameInput}
           setCaretVersion={setCaretVersion}
-          handleFilenameKeyDown={handleFilenameKeyDown}
+          handleFilenameKeyDown={(event) => handleAuxiliaryKeyDown(event, 'filename')}
           finishSave={finishSave}
         />
       )}

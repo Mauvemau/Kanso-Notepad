@@ -232,5 +232,18 @@
   "Show JIS keyboard": "Mostrar teclado JIS",
   "Basic kana": "Kana básicos",
   "Voiced kana": "Kana sonoros",
-  "Combinations": "Combinações"
+  "Combinations": "Combinações",
+  "Find": "Buscar",
+  "Find in this note": "Buscar nesta nota",
+  "Find in this note (Ctrl+F)": "Buscar nesta nota (Ctrl+F)",
+  "Search input mode: {0}": "Modo de digitação da busca: {0}",
+  "Match case": "Diferenciar maiúsculas e minúsculas",
+  "{0} of {1}": "{0} de {1}",
+  "No matches": "Nenhum resultado",
+  "Previous match": "Resultado anterior",
+  "Next match": "Próximo resultado",
+  "Previous match (Shift+Enter)": "Resultado anterior (Shift+Enter)",
+  "Next match (Enter)": "Próximo resultado (Enter)",
+  "Close search": "Fechar busca",
+  "Close search (Escape)": "Fechar busca (Escape)"
 }
