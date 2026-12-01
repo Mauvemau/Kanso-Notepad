@@ -130,6 +130,11 @@ function App() {
   const [editorScrollLeft, setEditorScrollLeft] = useState(0);
   const [furiganaSegments, setFuriganaSegments] = useState<ReadingSegment[][]>([]);
   const [sessionReady, setSessionReady] = useState(false);
+  useEffect(() => {
+    if (!sessionReady) return;
+    document.getElementById('site-loading')?.remove();
+    document.documentElement.classList.remove('site-booting');
+  }, [sessionReady]);
   const [keyboardReferenceOpen, setKeyboardReferenceOpen] = useState(false);
   const [caretVersion, setCaretVersion] = useState(0);
   const refreshSuggestions = useCallback(() => setCaretVersion((version) => version + 1), []);
@@ -1577,7 +1582,10 @@ function App() {
     !!editorContextMenu && /[\u3041-\u3096\u309d\u309e]/.test(editorContextMenu.selection);
   const contextHasKatakana =
     !!editorContextMenu && /[\u30a1-\u30f6\u30fd\u30fe]/.test(editorContextMenu.selection);
-  if (!sessionReady) return <main className="window restoring">{t('Restoring your notes…')}</main>;
+  if (!sessionReady)
+    return isDesktop ? (
+      <main className="window restoring">{t('Restoring your notes…')}</main>
+    ) : null;
   return (
     <main className="window" data-mobile={layout.mobile} data-preview={layout.preview}>
       {!isDesktop && (

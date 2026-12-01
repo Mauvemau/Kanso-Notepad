@@ -23,7 +23,7 @@
     "format:check": "prettier --check .",
     "ship:installer": "node scripts/ship.cjs installer",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --experimental-strip-types --test src/composition.test.ts src/furigana.test.ts src/i18n/preference.test.ts tests/localization.test.cjs tests/native-icons.test.cjs scripts/shipping/release.test.cjs tests/file-launch.test.cjs src/inputEngine.test.ts src/mobileCandidatePosition.test.ts tests/dictionary-progress.test.cjs src/inputBindings.test.ts src/jisInput.test.ts src/floatingKeyboardState.test.ts src/noteSearch.test.ts"
+    "test": "node --experimental-strip-types --test src/composition.test.ts src/furigana.test.ts src/i18n/preference.test.ts tests/localization.test.cjs tests/native-icons.test.cjs scripts/shipping/release.test.cjs tests/file-launch.test.cjs src/inputEngine.test.ts src/mobileCandidatePosition.test.ts tests/dictionary-progress.test.cjs src/inputBindings.test.ts src/jisInput.test.ts src/floatingKeyboardState.test.ts src/noteSearch.test.ts scripts/site-pages.test.cjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "^5.3.1",

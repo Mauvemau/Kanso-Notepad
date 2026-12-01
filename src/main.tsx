@@ -8,6 +8,13 @@ import './style.css';
 import './mobile.css';
 import './keyboardLayouts.css';
 import './search.css';
+// A relative <base> must stop moving when the language selector changes history.
+const assetBase = document.querySelector('base');
+if (assetBase) assetBase.href = document.baseURI;
+if (window.kanso) {
+  document.getElementById('site-loading')?.remove();
+  document.documentElement.classList.remove('site-booting');
+}
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <LocalizationProvider>

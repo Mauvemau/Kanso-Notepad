@@ -2225,7 +2225,7 @@ html[data-theme='dark'] .header-github {
   margin-left: auto;
 }
 .language-trigger,
-.language-menu button {
+.language-menu :is(button, a) {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -2258,7 +2258,7 @@ html[data-theme='dark'] .header-github {
   color: var(--prompt-text);
   box-shadow: 0 8px 25px #0003;
 }
-.language-menu button {
+.language-menu :is(button, a) {
   width: 100%;
   padding: 8px;
   border: 0;
@@ -2266,9 +2266,10 @@ html[data-theme='dark'] .header-github {
   text-align: left;
   color: inherit;
   background: transparent;
+  text-decoration: none;
 }
-.language-menu button:hover,
-.language-menu button[aria-checked='true'] {
+.language-menu :is(button, a):hover,
+.language-menu :is(button, a)[aria-checked='true'] {
   background: var(--control-selected);
 }
 .confirmation-overlay {
