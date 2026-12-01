@@ -1,9 +1,24 @@
+.keyboard-settings {
+  width: min(760px, calc(100vw - 32px));
+  padding: 20px;
+}
 .keyboard-settings[open] {
   display: flex;
   flex-direction: column;
 }
-.keyboard-settings.layout-tab-open {
-  width: min(860px, calc(100vw - 32px));
+.keyboard-settings > h2 {
+  margin: 0 0 10px;
+}
+.keyboard-settings .keyboard-reference-pages {
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.keyboard-settings .keyboard-reference-pages button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.keyboard-settings > .binding-actions {
+  margin-top: 12px;
 }
 .keyboard-settings > h2,
 .keyboard-settings > .settings-tabs,
@@ -18,7 +33,7 @@
 }
 .keyboard-settings .settings-tabs {
   border-bottom: 1px solid var(--prompt-border);
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 .keyboard-settings [role='tabpanel'] > label,
 .layout-preview label {
@@ -28,12 +43,149 @@
   font-weight: 600;
 }
 .layout-preview {
-  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--prompt-border);
 }
 .keyboard-settings p {
   font-size: 12px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.typing-layout-selector {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 8px;
+}
+.keyboard-settings .typing-layout-selector label,
+.keyboard-settings .layout-preview label {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 12px;
+}
+.typing-layout-selector .filename,
+.layout-preview .filename {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 34px;
+}
+.romaji-kana-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.romaji-reference .kana-keyboard-grid {
+  gap: 4px;
+}
+.romaji-reference .kana-key {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-height: 38px;
+  padding: 3px;
+}
+.romaji-reference .kana-key strong {
+  font-size: 16px;
+  line-height: 18px;
+}
+.romaji-reference .kana-key kbd {
+  font:
+    10px/12px ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.romaji-reference .keyboard-combinations {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+.romaji-reference .keyboard-combinations .keyboard-key {
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 3px 5px;
+  gap: 3px;
+}
+.romaji-reference .keyboard-key strong {
+  font-size: 16px;
+  line-height: 20px;
+}
+.romaji-reference .keyboard-key kbd {
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.keyboard-settings .romaji-reference-content {
+  min-height: 212px;
+}
+.keyboard-settings .keyboard-symbols {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.keyboard-settings .keyboard-extra-symbols {
+  font-size: 22px;
+}
+.jis-layout-toolbar,
+.jis-layout-notes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.jis-layout-toolbar {
+  margin-bottom: 8px;
+}
+.keyboard-settings .jis-layout-toolbar .keyboard-reference-pages {
+  margin: 0;
+}
+.jis-layout-toolbar .open-floating-keyboard {
+  margin: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.keyboard-settings .jis-keyboard-scroll {
+  padding: 6px;
+}
+.keyboard-settings .jis-keyboard {
+  min-width: 600px;
+  grid-template-rows: repeat(4, 36px) 28px;
+  gap: 3px 2px;
+}
+.keyboard-settings .jis-key strong {
+  font-size: 15px;
+}
+.keyboard-settings .jis-key-label {
+  font-size: 8px;
+}
+.jis-layout-notes {
+  margin-top: 8px;
+}
+.keyboard-settings .jis-layout-notes p {
+  margin: 0;
+}
+.jis-layout-notes .jis-extra-keys {
+  flex-shrink: 0;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+@media (max-width: 620px) {
+  .romaji-kana-groups {
+    grid-template-columns: 1fr;
+  }
+  .romaji-reference .keyboard-combinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .jis-layout-notes {
+    flex-wrap: wrap;
+  }
 }
 .jis-keyboard-scroll {
   overflow-x: auto;

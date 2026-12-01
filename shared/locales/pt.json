@@ -229,5 +229,8 @@
   "Enable kana input to use this keyboard.": "Ative a entrada kana para usar este teclado.",
   "Apply and open keyboard": "Aplicar e abrir teclado",
   "Hide JIS keyboard": "Ocultar teclado JIS",
-  "Show JIS keyboard": "Mostrar teclado JIS"
+  "Show JIS keyboard": "Mostrar teclado JIS",
+  "Basic kana": "Kana básicos",
+  "Voiced kana": "Kana sonoros",
+  "Combinations": "Combinações"
 }

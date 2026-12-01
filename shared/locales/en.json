@@ -229,5 +229,8 @@
   "Enable kana input to use this keyboard.": "Enable kana input to use this keyboard.",
   "Apply and open keyboard": "Apply and open keyboard",
   "Hide JIS keyboard": "Hide JIS keyboard",
-  "Show JIS keyboard": "Show JIS keyboard"
+  "Show JIS keyboard": "Show JIS keyboard",
+  "Basic kana": "Basic kana",
+  "Voiced kana": "Voiced kana",
+  "Combinations": "Combinations"
 }
