@@ -1265,13 +1265,58 @@ html[data-theme='dark'] .rail-toggle.selected:hover {
 }
 .library-modal {
   width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.library-header,
+.library-modal > .modal-actions {
+  flex-shrink: 0;
+}
+.library-header p:last-child {
+  margin-bottom: 0;
+}
+.library-modal > .modal-actions {
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--prompt-border);
 }
 .browser-note-list {
   display: grid;
+  grid-auto-rows: max-content;
   gap: 7px;
+  min-height: 0;
   max-height: min(45vh, 360px);
-  overflow: auto;
-  margin: 12px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 10px 10px 10px 2px;
+  margin-top: 14px;
+  border-top: 1px solid var(--prompt-border);
+}
+.library-modal .browser-note-row {
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--library-note-border);
+  border-radius: 8px;
+  background: var(--library-note-surface);
+}
+.library-modal .browser-note {
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  border-radius: 5px;
+}
+.library-modal .browser-note-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library-modal .browser-note:focus-visible,
+.library-modal .browser-note-delete:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 .browser-note {
   display: grid;

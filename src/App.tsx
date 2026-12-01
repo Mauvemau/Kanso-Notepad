@@ -1,3 +1,4 @@
+import { BrowserNotesDialog } from './components/BrowserNotesDialog';
 import { useFloatingKeyboard } from './hooks/useFloatingKeyboard';
 import { useNoteSearch } from './hooks/useNoteSearch';
 import { NoteSearchBar } from './components/NoteSearchBar';
@@ -62,7 +63,7 @@ import keyboardIcon from '../assets/icons/material-symbols-rounded/keyboard.svg'
 
 type TabDropTarget = { id: number; position: 'before' | 'after' } | { edge: 'start' | 'end' };
 function App() {
-  const { t, formatError, locale, language } = useLocalization();
+  const { t, formatError, language } = useLocalization();
   const confirm = useConfirmation();
   const displayName = (doc: Doc) =>
     doc.name === 'Untitled' && !doc.path && !doc.browserId ? t('Untitled') : doc.name;
@@ -2237,70 +2238,16 @@ function App() {
         />
       )}
       {browserNotes && (
-        <div
-          className="overlay"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setBrowserNotes(null);
-          }}
-        >
-          <section className="save-modal library-modal">
-            <div className="modal-icon">文</div>
-            <h2>{t('Open a saved note')}</h2>
-            {docs.length >= MAX_OPEN_TABS && (
-              <p>
-                {t('You can open up to {0} tabs. Close a tab before opening another.', {
-                  0: MAX_OPEN_TABS,
-                })}
-              </p>
-            )}
-            <p>
-              {t(
-                'These notes are stored in this browser on this device. Clearing browser site data can remove them; export a backup to keep a copy.',
-              )}
-            </p>
-            <div className="browser-note-list">
-              {browserNotes.length ? (
-                browserNotes.map((note) => {
-                  const decoded = decodeKwtxt(note.content);
-                  const preview = decoded.text.replace(/\s+/g, ' ').trim();
-                  return (
-                    <div key={note.id} className="browser-note-row">
-                      <button
-                        className="browser-note"
-                        disabled={
-                          docs.length >= MAX_OPEN_TABS &&
-                          !docs.some((doc) => doc.browserId === note.id)
-                        }
-                        onClick={() => openBrowserDocument(note)}
-                      >
-                        <span className="browser-note-title">{note.name}</span>
-                        <span className="browser-note-preview">{preview || t('Empty note')}</span>
-                        <span className="browser-note-date">
-                          {t('Updated')} {new Date(note.updatedAt).toLocaleString(locale)}
-                        </span>
-                      </button>
-                      <button
-                        className="browser-note-delete"
-                        onClick={() => void deleteSavedNote(note)}
-                        aria-label={t('Delete {0}', { '0': note.name })}
-                        title={t('Delete saved note')}
-                      >
-                        {t('Delete')}
-                      </button>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="empty-library">{t('No notes saved in this browser yet.')}</div>
-              )}
-            </div>
-            <div className="modal-actions">
-              <button className="secondary" onClick={() => setBrowserNotes(null)}>
-                {t('Close')}
-              </button>
-            </div>
-          </section>
-        </div>
+        <BrowserNotesDialog
+          notes={browserNotes}
+          atTabLimit={docs.length >= MAX_OPEN_TABS}
+          canOpen={(note) =>
+            docs.length < MAX_OPEN_TABS || docs.some((doc) => doc.browserId === note.id)
+          }
+          onOpen={openBrowserDocument}
+          onDelete={(note) => void deleteSavedNote(note)}
+          onClose={() => setBrowserNotes(null)}
+        />
       )}
       {!layout.mobile &&
         activeTypingLayout === 'jis' &&
