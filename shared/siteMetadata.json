@@ -1,0 +1,29 @@
+{
+  "url": "https://kanso.com.ar/",
+  "languages": {
+    "en": {
+      "path": "",
+      "locale": "en_US",
+      "title": "Kanso Notepad | Online Japanese Text Editor, Kana & Kanji",
+      "description": "Free online Japanese keyboard and notepad with romaji-to-kana input, kanji conversion, and furigana readings. No downloads or installation required.",
+      "heading": "Online Japanese text editor",
+      "languageLabel": "Language"
+    },
+    "es": {
+      "path": "es/",
+      "locale": "es_AR",
+      "title": "Kanso Notepad | Editor y teclado japonés online, kana y kanji",
+      "description": "Escribe en japonés online gratis. Convierte romaji a hiragana o katakana, elige conversiones a kanji y consulta lecturas en furigana. Sin descargar ni instalar nada.",
+      "heading": "Editor y teclado japonés online",
+      "languageLabel": "Idioma"
+    },
+    "pt": {
+      "path": "pt/",
+      "locale": "pt_BR",
+      "title": "Kanso Notepad | Editor e teclado japonês online, kana e kanji",
+      "description": "Escreva em japonês online grátis. Converta romaji em hiragana ou katakana, escolha conversões para kanji e veja as leituras em furigana. Sem baixar ou instalar nada.",
+      "heading": "Editor e teclado japonês online",
+      "languageLabel": "Idioma"
+    }
+  }
+}

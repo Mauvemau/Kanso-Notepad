@@ -2,6 +2,7 @@ import { useLocalization } from '../i18n/Localization';
 import type { Dispatch, SetStateAction, KeyboardEvent, RefObject } from 'react';
 import type { Mode } from '../models';
 import { KanaField } from './KanaField';
+import type { TypingLayout } from '../typingLayout';
 
 export type SaveDialogState = {
   id: number;
@@ -15,7 +16,8 @@ type SaveNoteDialogProps = {
   isDesktop: boolean;
   mode: Mode;
   setMode: Dispatch<SetStateAction<Mode>>;
-  capsLock: boolean;
+  katakana: boolean;
+  typingLayout: TypingLayout;
   filenameInput: RefObject<HTMLInputElement | null>;
   setCaretVersion: Dispatch<SetStateAction<number>>;
   handleFilenameKeyDown: (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => void;
@@ -27,7 +29,8 @@ export function SaveNoteDialog({
   isDesktop,
   mode,
   setMode,
-  capsLock,
+  katakana,
+  typingLayout,
   filenameInput,
   setCaretVersion,
   handleFilenameKeyDown,
@@ -75,10 +78,12 @@ export function SaveNoteDialog({
           </button>
         </div>
         <KanaField
+          id="filename"
+          typingLayout={typingLayout}
           value={saveDialog.name}
           onChange={(name) => setSaveDialog((s) => (s ? { ...s, name } : s))}
           mode={mode}
-          katakana={capsLock}
+          katakana={katakana}
           multiline={false}
           className="filename"
           placeholder={t('My Japanese notes')}

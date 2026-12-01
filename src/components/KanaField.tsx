@@ -1,17 +1,25 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { KanaInputEngine, isKanaInputKey } from '../inputEngine';
+import { jisEdit, jisOutput } from '../jisInput';
+import type { TypingLayout } from '../typingLayout';
 import type { Mode } from '../models';
+import { useKanaInputController, type KanaFieldHandle } from './KanaInputProvider';
+import { VIRTUAL_KANA_EVENT, virtualKeyFallback } from '../virtualKanaKey';
 type KanaFieldProps = {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   mode: Mode;
   katakana: boolean;
+  typingLayout?: TypingLayout;
   multiline?: boolean;
   insertTabs?: boolean;
   className?: string;
   placeholder?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => void;
   onSelectionChange?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   onCaretNavigation?: () => void;
   onWheel?: (event: globalThis.WheelEvent) => void;
   autoFocus?: boolean;
@@ -19,16 +27,20 @@ type KanaFieldProps = {
   onElement?: (element: HTMLTextAreaElement | HTMLInputElement | null) => void;
 };
 export function KanaField({
+  id,
   value,
   onChange,
   mode,
   katakana,
+  typingLayout = 'romaji',
   multiline = true,
   insertTabs = false,
   className = '',
   placeholder,
   onKeyDown,
   onSelectionChange,
+  onFocus,
+  onBlur,
   onCaretNavigation,
   onWheel,
   autoFocus,
@@ -40,6 +52,11 @@ export function KanaField({
   const wheelCallback = useRef(onWheel);
   wheelCallback.current = onWheel;
   const engine = useRef(new KanaInputEngine());
+  const composing = useRef(false);
+  const controller = useKanaInputController();
+  const inputHandle = useRef<KanaFieldHandle | null>(null);
+  useEffect(() => controller?.register(inputHandle), [controller]);
+  useEffect(() => engine.current.reset(), [typingLayout, mode]);
   const replaceRange = (start: number, end: number, text: string) => {
     const el = ref.current;
     if (!el) return;
@@ -91,10 +108,27 @@ export function KanaField({
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      event.nativeEvent.isComposing
+      event.nativeEvent.isComposing ||
+      event.key === 'Process'
     )
       return;
     const el = ref.current;
+    if (typingLayout === 'jis') {
+      engine.current.reset();
+      // Let native Japanese mode-switch keys remain available to the OS.
+      if (['ZenkakuHankaku', 'Hankaku', 'Zenkaku', 'KanjiMode'].includes(event.key)) return;
+      const output = jisOutput(
+        event.code,
+        event.shiftKey,
+        katakana || event.getModifierState('CapsLock'),
+      );
+      if (output !== null && el) {
+        event.preventDefault();
+        const edit = jisEdit(value, el.selectionStart, el.selectionEnd, output);
+        replaceRange(edit.start, edit.end, edit.text);
+      }
+      return;
+    }
     if (event.key === 'Backspace' && el) {
       const edit = engine.current.backspace(el.selectionStart, el.selectionEnd);
       if (edit) {
@@ -108,13 +142,49 @@ export function KanaField({
       event.preventDefault();
       const start = el.selectionStart ?? value.length;
       const end = el.selectionEnd ?? start;
-      const edit = engine.current.type(event.key, start, end, katakana || event.shiftKey);
+      const edit = engine.current.type(
+        event.key,
+        start,
+        end,
+        katakana || event.getModifierState('CapsLock') || event.shiftKey,
+      );
       replaceRange(edit.start, edit.end, edit.text);
       return;
     }
     engine.current.reset();
   };
+  inputHandle.current = {
+    get element() {
+      return ref.current;
+    },
+    press(key) {
+      const el = ref.current;
+      if (!el || mode !== 'kana' || typingLayout !== 'jis' || composing.current) return;
+      const start = el.selectionStart,
+        end = el.selectionEnd;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(start, end);
+      const event = new window.KeyboardEvent('keydown', {
+        key: key.key,
+        code: key.code,
+        shiftKey: key.shift,
+        modifierCapsLock: key.katakana,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, VIRTUAL_KANA_EVENT, { value: true });
+      el.dispatchEvent(event);
+      if (!event.defaultPrevented) {
+        const edit = virtualKeyFallback(value, start, end, key.code, multiline);
+        if (edit) {
+          engine.current.reset();
+          replaceRange(edit.start, edit.end, edit.text);
+        }
+      }
+    },
+  };
   const props = {
+    id,
     ref: (node: any) => {
       if (ref.current && wheelHandler.current)
         ref.current.removeEventListener('wheel', wheelHandler.current);
@@ -130,6 +200,17 @@ export function KanaField({
     onChange: (e: any) => onChange(e.target.value),
     onKeyDown: handleKey,
     onSelect: () => onSelectionChange?.(),
+    onFocus: () => {
+      controller?.remember(inputHandle);
+      onFocus?.();
+    },
+    onBlur,
+    onCompositionStart: () => {
+      composing.current = true;
+    },
+    onCompositionEnd: () => {
+      composing.current = false;
+    },
     onPointerDown: () => onCaretNavigation?.(),
     onScroll: (e: any) => onScroll?.(e.currentTarget.scrollTop, e.currentTarget.scrollLeft),
     className,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalization } from '../i18n/Localization';
+import { browserLanguageUrl } from '../i18n/browserPages';
 
 const languages = [
   { code: 'en', label: 'English' },
@@ -8,6 +9,7 @@ const languages = [
 ] as const;
 
 export function LanguageSelector() {
+  const Option = window.kanso ? 'button' : 'a';
   const { language, setLanguage, t } = useLocalization();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -18,7 +20,7 @@ export function LanguageSelector() {
   };
   useEffect(() => {
     if (!open) return;
-    root.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+    root.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -65,9 +67,9 @@ export function LanguageSelector() {
             if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
               event.preventDefault();
               const buttons = Array.from(
-                event.currentTarget.querySelectorAll<HTMLButtonElement>('button'),
+                event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
               );
-              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              const index = buttons.indexOf(document.activeElement as HTMLElement);
               const next =
                 event.key === 'Home'
                   ? 0
@@ -80,12 +82,30 @@ export function LanguageSelector() {
           }}
         >
           {languages.map((option) => (
-            <button
+            <Option
               key={option.code}
-              type="button"
+              type={window.kanso ? 'button' : undefined}
+              href={window.kanso ? undefined : browserLanguageUrl(option.code).href}
+              hrefLang={option.code}
               role="menuitemradio"
               aria-checked={language === option.code}
-              onClick={() => {
+              onKeyDown={(event) => {
+                if (!window.kanso && event.key === ' ') {
+                  event.preventDefault();
+                  event.currentTarget.click();
+                }
+              }}
+              onClick={(event) => {
+                if (
+                  !window.kanso &&
+                  (event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0)
+                )
+                  return;
+                event.preventDefault();
                 setLanguage(option.code);
                 close();
               }}
@@ -93,7 +113,7 @@ export function LanguageSelector() {
               <span>
                 {option.code.toUpperCase()} · {option.label}
               </span>
-            </button>
+            </Option>
           ))}
         </div>
       )}

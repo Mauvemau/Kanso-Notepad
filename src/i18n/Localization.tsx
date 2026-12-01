@@ -9,6 +9,7 @@ import {
 } from './messages';
 import english from '../../shared/locales/en.json';
 import { initialBrowserLanguage, isLanguage, readLanguagePreference } from './preference';
+import { browserLanguageUrl, browserPageLanguage, updateBrowserMetadata } from './browserPages';
 
 type Localization = {
   language: Language;
@@ -21,7 +22,10 @@ const Context = createContext<Localization | null>(null);
 
 export function LocalizationProvider({ children }: { children: ReactNode }) {
   const [language, updateLanguage] = useState<Language>(() =>
-    window.kanso ? 'en' : initialBrowserLanguage(navigator.language, readLanguagePreference()),
+    window.kanso
+      ? 'en'
+      : (browserPageLanguage(location.pathname, new URL(document.baseURI).pathname) ??
+        initialBrowserLanguage(navigator.language, readLanguagePreference())),
   );
   const [ready, setReady] = useState(!window.kanso);
   useEffect(() => {
@@ -51,8 +55,24 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     document.documentElement.lang = locales[language];
+    if (!window.kanso) updateBrowserMetadata(language);
   }, [language, ready]);
+  useEffect(() => {
+    if (window.kanso) return;
+    const onPopState = () => {
+      const next = browserPageLanguage(location.pathname, new URL(document.baseURI).pathname);
+      if (next) updateLanguage(next);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const setLanguage = (value: Language) => {
+    if (!window.kanso) {
+      const url = browserLanguageUrl(value);
+      url.search = location.search;
+      url.hash = location.hash;
+      if (url.href !== location.href) history.pushState(null, '', url);
+    }
     updateLanguage(value);
     // Only an explicit selection is saved: automatic defaults can follow the environment.
     try {

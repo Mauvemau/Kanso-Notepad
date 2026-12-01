@@ -1,47 +1,26 @@
 import type { InputBindings } from '../inputBindings';
-import { useEffect, useRef, useState } from 'react';
-import { KANA_SYMBOLS, ROMAJI_TO_HIRAGANA } from '../inputEngine';
+import type { TypingLayout } from '../typingLayout';
+import { useEffect, useRef } from 'react';
 import { useLocalization } from '../i18n/Localization';
+import { RomajiReference } from './RomajiReference';
 
-const rows = [
-  ['a', 'i', 'u', 'e', 'o'],
-  ['ka', 'ki', 'ku', 'ke', 'ko'],
-  ['sa', 'shi', 'su', 'se', 'so'],
-  ['ta', 'chi', 'tsu', 'te', 'to'],
-  ['na', 'ni', 'nu', 'ne', 'no'],
-  ['ha', 'hi', 'fu', 'he', 'ho'],
-  ['ma', 'mi', 'mu', 'me', 'mo'],
-  ['ya', '', 'yu', '', 'yo'],
-  ['ra', 'ri', 'ru', 're', 'ro'],
-  ['wa', '', '', '', 'wo'],
-  ['ga', 'gi', 'gu', 'ge', 'go'],
-  ['za', 'ji', 'zu', 'ze', 'zo'],
-  ['da', 'di', 'du', 'de', 'do'],
-  ['ba', 'bi', 'bu', 'be', 'bo'],
-  ['pa', 'pi', 'pu', 'pe', 'po'],
-];
-const combinations = Object.entries(ROMAJI_TO_HIRAGANA).filter(
-  ([key, value]) => /^[a-z]+$/.test(key) && value.length > 1,
-);
-const controls = [
-  'Caps Lock or Shift: type katakana.',
-  "nn → ん. You can also type n' to finish ん before a vowel.",
-  'Double a consonant for small っ, for example kitte → きって.',
-  'Ctrl+Shift+Space switches between kana and system input.',
-] as const;
+type Props = {
+  onClose: () => void;
+  bindings: InputBindings;
+  mobile: boolean;
+  layout: TypingLayout;
+  onOpenLayout: () => void;
+};
 
 export function KeyboardReferenceDialog({
   onClose,
   bindings,
   mobile,
-}: {
-  onClose: () => void;
-  bindings: InputBindings;
-  mobile: boolean;
-}) {
+  layout,
+  onOpenLayout,
+}: Props) {
   const { t } = useLocalization();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [page, setPage] = useState<'kana' | 'symbols'>('symbols');
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
@@ -64,100 +43,50 @@ export function KeyboardReferenceDialog({
       }}
     >
       <h2 id="keyboard-reference-title">{t('Input reference')}</h2>
-      <p>{t('Type romaji in kana mode. These mappings also work in file names.')}</p>
-      <div className="keyboard-reference-pages" aria-label={t('Keyboard reference sections')}>
-        <button
-          type="button"
-          className={page === 'symbols' ? 'active' : ''}
-          aria-pressed={page === 'symbols'}
-          onClick={() => setPage('symbols')}
-        >
-          {t('Symbols and controls')}
-        </button>
-        <button
-          type="button"
-          className={page === 'kana' ? 'active' : ''}
-          aria-pressed={page === 'kana'}
-          onClick={() => setPage('kana')}
-        >
-          {t('Kana layout')}
-        </button>
-      </div>
+      <p>{t('Typing layout: {0}', { 0: t(layout === 'jis' ? 'JIS Kana' : 'Romaji → Kana') })}</p>
       <div className="keyboard-reference-body" tabIndex={0}>
-        {page === 'symbols' ? (
-          <>
-            <h3>{t('Symbols')}</h3>
-            <div className="keyboard-symbols">
-              {Object.entries(KANA_SYMBOLS).map(([key, value]) => (
-                <div className="keyboard-key" key={key}>
-                  <kbd>{key}</kbd>
-                  <span>→</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>
-            <h3>{t('Typing controls')}</h3>
-            <ul className="keyboard-controls">
-              <li>
-                {mobile
-                  ? t('Tap a conversion candidate to accept suggestion.')
-                  : t(
-                      '{0} accepts the highlighted conversion suggestion. Without a candidate, the key keeps its normal behavior.',
-                      { 0: t(bindings.acceptSuggestion) },
-                    )}
-              </li>
+        <h3>{t('Typing controls')}</h3>
+        <ul className="keyboard-controls">
+          <li>
+            {mobile
+              ? t('Tap a conversion candidate to accept suggestion.')
+              : t(
+                  '{0} accepts the highlighted conversion suggestion. Without a candidate, the key keeps its normal behavior.',
+                  { 0: t(bindings.acceptSuggestion) },
+                )}
+          </li>
+          <li>
+            {t(
+              'With segmentation enabled, {0} marks the highlighted phrase as complete. With no new phrase, the key keeps its normal behavior.',
+              { 0: t(mobile ? 'Space' : bindings.segmentation) },
+            )}
+          </li>
+          {layout === 'romaji' ? (
+            <>
+              <li>{t('Caps Lock or Shift: type katakana.')}</li>
+              <li>{t("nn → ん. You can also type n' to finish ん before a vowel.")}</li>
+              <li>{t('Double a consonant for small っ, for example kitte → きって.')}</li>
+            </>
+          ) : (
+            <>
               <li>
                 {t(
-                  'With segmentation enabled, {0} marks the highlighted phrase as complete. With no new phrase, the key keeps its normal behavior.',
-                  { 0: t(mobile ? 'Space' : bindings.segmentation) },
+                  'Type kana by physical key position. Shift produces small kana and punctuation; Caps Lock produces katakana.',
                 )}
               </li>
-              {controls.map((control) => (
-                <li key={control}>{t(control)}</li>
-              ))}
-            </ul>
-            <p>{t('Other Japanese symbols (select and copy):')}</p>
-            <div className="keyboard-extra-symbols">ヽ ヾ ゝ ゞ</div>
-          </>
-        ) : (
-          <>
-            <div className="kana-keyboard-grid">
-              {rows.flatMap((row, index) =>
-                row.map((key, column) => {
-                  const kana = ROMAJI_TO_HIRAGANA[key];
-                  const aliases = Object.entries(ROMAJI_TO_HIRAGANA)
-                    .filter(([, value]) => value === kana)
-                    .map(([romaji]) => romaji)
-                    .join(' / ');
-                  return (
-                    <div className={`kana-key ${key ? '' : 'empty'}`} key={`${index}-${column}`}>
-                      {key && (
-                        <>
-                          <strong>{kana}</strong>
-                          <kbd>{aliases}</kbd>
-                        </>
-                      )}
-                    </div>
-                  );
-                }),
-              )}
-            </div>
-            <div className="keyboard-combinations">
-              {combinations.map(([key, kana]) => (
-                <div className="keyboard-key" key={key}>
-                  <kbd>{key}</kbd>
-                  <strong>{kana}</strong>
-                </div>
-              ))}
-              <div className="keyboard-key">
-                <kbd>vu</kbd>
-                <strong>ゔ</strong>
-              </div>
-            </div>
-          </>
-        )}
+              <li>{t('Add ゛ or ゜ after a kana to voice it: は → ば / ぱ, う → ゔ.')}</li>
+            </>
+          )}
+          <li>{t('Ctrl+Shift+Space switches between kana and system input.')}</li>
+        </ul>
+        {mobile && <RomajiReference />}
       </div>
       <div className="modal-actions">
+        {!mobile && (
+          <button type="button" className="secondary" onClick={onOpenLayout}>
+            {t('Typing layout')}
+          </button>
+        )}
         <button type="button" className="secondary" autoFocus onClick={onClose}>
           {t('Close')}
         </button>

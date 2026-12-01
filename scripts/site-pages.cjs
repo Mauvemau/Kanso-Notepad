@@ -1,0 +1,113 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const metadata = require('../shared/siteMetadata.json');
+
+const escape = (value) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+const pageUrl = (language) => new URL(metadata.languages[language].path, metadata.url).href;
+
+/** Render tiny language entry pages; all of them reference the same bundled assets. */
+function renderPage(template, language) {
+  const page = metadata.languages[language];
+  const alternates = Object.keys(metadata.languages).map(
+    (code) => `<link rel="alternate" hreflang="${code}" href="${pageUrl(code)}" />`,
+  );
+  const head = [
+    `<base href="${language === 'en' ? './' : '../'}" />`,
+    `<title>${escape(page.title)}</title>`,
+    `<meta name="description" content="${escape(page.description)}" />`,
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:site_name" content="Kanso Notepad" />',
+    `<meta property="og:title" content="${escape(page.title)}" />`,
+    `<meta property="og:description" content="${escape(page.description)}" />`,
+    `<meta property="og:url" content="${pageUrl(language)}" />`,
+    `<meta property="og:locale" content="${page.locale}" />`,
+    ...Object.values(metadata.languages)
+      .filter((other) => other !== page)
+      .map((other) => `<meta property="og:locale:alternate" content="${other.locale}" />`),
+    '<meta name="twitter:card" content="summary" />',
+    `<meta name="twitter:title" content="${escape(page.title)}" />`,
+    `<meta name="twitter:description" content="${escape(page.description)}" />`,
+    `<link rel="canonical" href="${pageUrl(language)}" />`,
+    ...alternates,
+    `<link rel="alternate" hreflang="x-default" href="${pageUrl('en')}" />`,
+  ].join('\n    ');
+  // This is visible loading/no-JavaScript content, replaced by the localized editor.
+  const loading = {
+    en: 'Opening your notepad…',
+    es: 'Abriendo tu bloc de notas…',
+    pt: 'Abrindo seu bloco de notas…',
+  };
+  const content = `<main class="site-loading-card">
+    <div class="site-loading-brand"><img src="./favicon.svg" alt="" width="42" height="42" /><span>Kanso Notepad</span></div>
+    <h1>${escape(page.heading)}</h1><p>${escape(page.description)}</p>
+    <p class="site-loading-status" role="status"><span class="site-loading-spinner" aria-hidden="true"></span>${loading[language]}</p>
+    <nav aria-label="${page.languageLabel}"><a href="./" lang="en">English</a> · <a href="./es/" lang="es">Español</a> · <a href="./pt/" lang="pt">Português</a></nav>
+  </main>`;
+  return template
+    .replace(
+      /<html\b[^>]*>/,
+      `<html lang="${language}" data-site-language="${language}" class="site-booting">`,
+    )
+    .replace(
+      /(<!-- kanso:metadata:start -->)[\s\S]*?(<!-- kanso:metadata:end -->)/,
+      (_, start, end) => `${start}\n    ${head}\n    ${end}`,
+    )
+    .replace(
+      /(<!-- kanso:content:start -->)[\s\S]*?(<!-- kanso:content:end -->)/,
+      (_, start, end) => `${start}${content}${end}`,
+    );
+}
+
+function sitemap() {
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    Object.keys(metadata.languages)
+      .map((code) => `  <url><loc>${pageUrl(code)}</loc></url>`)
+      .join('\n') +
+    '\n</urlset>\n'
+  );
+}
+
+/** Vite uses this for development and production, including the shipping workflow. */
+function sitePagesPlugin() {
+  let output;
+  return {
+    name: 'kanso-language-pages',
+    configResolved(config) {
+      if (config.command === 'build') output = path.resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        const language =
+          /\/(es|pt)\/?(?:index\.html)?(?:\?|$)/.exec(context.originalUrl ?? context.path)?.[1] ??
+          'en';
+        return renderPage(html, language);
+      },
+    },
+    async closeBundle() {
+      // configureServer does not write an output directory.
+      if (!output) return;
+      const template = await fs.readFile(path.join(output, 'index.html'), 'utf8');
+      for (const language of ['es', 'pt']) {
+        await fs.mkdir(path.join(output, language), { recursive: true });
+        await fs.writeFile(
+          path.join(output, language, 'index.html'),
+          renderPage(template, language),
+        );
+      }
+      await fs.writeFile(path.join(output, 'sitemap.xml'), sitemap());
+      await fs.writeFile(
+        path.join(output, 'robots.txt'),
+        `User-agent: *\nAllow: /\n\nSitemap: ${new URL('sitemap.xml', metadata.url).href}\n`,
+      );
+    },
+  };
+}
+
+module.exports = { renderPage, sitemap, pageUrl, sitePagesPlugin };
