@@ -1,35 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  BINDING_KEYS,
-  DEFAULT_INPUT_BINDINGS,
-  bindingsConflict,
-  type InputBindings,
-} from '../inputBindings';
+import type { Dispatch, SetStateAction } from 'react';
+import { BINDING_KEYS, bindingsConflict, type InputBindings } from '../inputBindings';
 import { useLocalization } from '../i18n/Localization';
-
-type Props = {
-  bindings: InputBindings;
-  onApply: (bindings: InputBindings) => void;
-  onClose: () => void;
-};
-
-export function InputBindingsDialog({ bindings, onApply, onClose }: Props) {
+export function ActionBindingsPanel({
+  draft,
+  setDraft,
+}: {
+  draft: InputBindings;
+  setDraft: Dispatch<SetStateAction<InputBindings>>;
+}) {
   const { t } = useLocalization();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState(bindings);
   const conflict = bindingsConflict(draft);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      className="save-modal bindings-dialog"
-      aria-labelledby="bindings-title"
-      onCancel={onClose}
-      onClose={onClose}
-    >
-      <h2 id="bindings-title">{t('Keyboard bindings')}</h2>
+    <>
       <p>
         {t(
           'Choose keys for kanji conversions and segmentation. Each key keeps its normal behavior when its action is unavailable.',
@@ -85,29 +67,6 @@ export function InputBindingsDialog({ bindings, onApply, onClose }: Props) {
           {t('These actions need different keys. Resolve the conflict to enable these bindings.')}
         </p>
       )}
-      <div className="modal-actions binding-actions">
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setDraft({ ...DEFAULT_INPUT_BINDINGS })}
-        >
-          {t('Reset to defaults')}
-        </button>
-        <button type="button" className="secondary" onClick={onClose}>
-          {t('Cancel')}
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={conflict}
-          onClick={() => {
-            onApply(draft);
-            onClose();
-          }}
-        >
-          {t('Apply')}
-        </button>
-      </div>
-    </dialog>
+    </>
   );
 }

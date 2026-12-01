@@ -1,6 +1,13 @@
+import { useFloatingKeyboard } from './hooks/useFloatingKeyboard';
+import { FloatingJisKeyboard } from './components/FloatingJisKeyboard';
+import { useTypingLayout } from './hooks/useTypingLayout';
+import { effectiveTypingLayout } from './typingLayout';
 import { useInputBindings } from './hooks/useInputBindings';
 import { inputBindingAction } from './inputBindings';
-import { InputBindingsDialog } from './components/InputBindingsDialog';
+import {
+  KeyboardSettingsDialog,
+  type KeyboardSettingsTab,
+} from './components/KeyboardSettingsDialog';
 import { KanjiCandidatePopup, type CandidateAnchor } from './components/KanjiCandidatePopup';
 import { useBrowserLayout } from './hooks/useBrowserLayout';
 import { useSuggestionFocusRefresh } from './hooks/useSuggestionFocusRefresh';
@@ -60,7 +67,14 @@ function App() {
   const isDesktop = Boolean(window.kanso);
   const layout = useBrowserLayout(isDesktop);
   const { bindings, setBindings } = useInputBindings();
+  const { typingLayout, setTypingLayout } = useTypingLayout();
+  const floatingKeyboard = useFloatingKeyboard();
+  const activeTypingLayout = effectiveTypingLayout(typingLayout, layout.mobile);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<KeyboardSettingsTab>('actions');
   const [bindingsOpen, setBindingsOpen] = useState(false);
+  useEffect(() => {
+    if (layout.mobile) setBindingsOpen(false);
+  }, [layout.mobile]);
   const acceptKeyLabel = t(bindings.acceptSuggestion);
   const segmentKeyLabel = t(layout.mobile ? 'Space' : bindings.segmentation);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
@@ -98,7 +112,6 @@ function App() {
   const importInput = useRef<HTMLInputElement>(null);
   const contextMenuElement = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<LocalizedMessage>(message('Ready'));
-  const [capsLock, setCapsLock] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('kanso-theme');
     return saved === 'dark' || saved === 'light'
@@ -1425,7 +1438,6 @@ function App() {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (keyboardReferenceOpen || bindingsOpen) return;
-      setCapsLock(e.getModifierState('CapsLock'));
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Space') {
         e.preventDefault();
         setMode((m) => (m === 'kana' ? 'system' : 'kana'));
@@ -1663,6 +1675,7 @@ function App() {
                 </div>
               )}
               <KanaField
+                typingLayout={activeTypingLayout}
                 key={current.id}
                 insertTabs
                 value={current.text}
@@ -1690,7 +1703,7 @@ function App() {
                   editor.current = el as HTMLTextAreaElement | null;
                 }}
                 mode={mode}
-                katakana={layout.mobile ? mobileKatakana : capsLock}
+                katakana={layout.mobile && mobileKatakana}
                 className="editor"
                 placeholder={t('Start writing…')}
               />
@@ -1863,6 +1876,20 @@ function App() {
               {mode === 'kana' ? t('あ Kana') : t('A System')}
             </span>
           </button>
+          {!layout.mobile && activeTypingLayout === 'jis' && (
+            <button
+              type="button"
+              className={`rail-button rail-toggle ${floatingKeyboard.open ? 'selected' : ''}`}
+              title={t(floatingKeyboard.open ? 'Hide JIS keyboard' : 'Show JIS keyboard')}
+              aria-label={t(floatingKeyboard.open ? 'Hide JIS keyboard' : 'Show JIS keyboard')}
+              aria-pressed={floatingKeyboard.open}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => floatingKeyboard.setOpen(!floatingKeyboard.open)}
+            >
+              <ToolbarIcon src={keyboardIcon} />
+              <span className={`rail-dot ${floatingKeyboard.open ? 'on' : ''}`} />
+            </button>
+          )}
           <button
             className="rail-button rail-theme"
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -1908,11 +1935,12 @@ function App() {
                 <button
                   type="button"
                   className="rail-button"
-                  title={t('Keyboard bindings')}
-                  aria-label={t('Keyboard bindings')}
+                  title={t('Keyboard settings')}
+                  aria-label={t('Keyboard settings')}
                   aria-haspopup="dialog"
                   onClick={() => {
                     setSuggestions(null);
+                    setSettingsInitialTab('actions');
                     setBindingsOpen(true);
                   }}
                 >
@@ -2033,14 +2061,26 @@ function App() {
         </div>
       )}
       {bindingsOpen && (
-        <InputBindingsDialog
+        <KeyboardSettingsDialog
+          layout={typingLayout}
+          initialTab={settingsInitialTab}
+          onOpenKeyboard={() => floatingKeyboard.setOpen(true)}
           bindings={bindings}
-          onApply={setBindings}
+          onApply={(nextBindings, nextLayout) => {
+            setBindings(nextBindings);
+            setTypingLayout(nextLayout);
+          }}
           onClose={() => setBindingsOpen(false)}
         />
       )}
       {keyboardReferenceOpen && (
         <KeyboardReferenceDialog
+          layout={activeTypingLayout}
+          onOpenLayout={() => {
+            setKeyboardReferenceOpen(false);
+            setSettingsInitialTab('layout');
+            setBindingsOpen(true);
+          }}
           bindings={bindings}
           mobile={layout.mobile}
           onClose={() => setKeyboardReferenceOpen(false)}
@@ -2048,12 +2088,13 @@ function App() {
       )}
       {saveDialog && (
         <SaveNoteDialog
+          typingLayout={activeTypingLayout}
           saveDialog={saveDialog}
           setSaveDialog={setSaveDialog}
           isDesktop={isDesktop}
           mode={mode}
           setMode={setMode}
-          capsLock={layout.mobile ? mobileKatakana : capsLock}
+          katakana={layout.mobile && mobileKatakana}
           filenameInput={filenameInput}
           setCaretVersion={setCaretVersion}
           handleFilenameKeyDown={handleFilenameKeyDown}
@@ -2126,6 +2167,20 @@ function App() {
           </section>
         </div>
       )}
+      {!layout.mobile &&
+        activeTypingLayout === 'jis' &&
+        floatingKeyboard.open &&
+        !bindingsOpen &&
+        !keyboardReferenceOpen &&
+        !browserNotes && (
+          <FloatingJisKeyboard
+            avoidFilenameDialog={Boolean(saveDialog)}
+            position={floatingKeyboard.position}
+            onPosition={floatingKeyboard.setPosition}
+            onClose={() => floatingKeyboard.setOpen(false)}
+            enabled={mode === 'kana'}
+          />
+        )}
     </main>
   );
 }

@@ -1,0 +1,209 @@
+.keyboard-settings[open] {
+  display: flex;
+  flex-direction: column;
+}
+.keyboard-settings.layout-tab-open {
+  width: min(860px, calc(100vw - 32px));
+}
+.keyboard-settings > h2,
+.keyboard-settings > .settings-tabs,
+.keyboard-settings > .binding-actions,
+.keyboard-settings > .binding-conflict {
+  flex-shrink: 0;
+}
+.keyboard-settings [role='tabpanel'] {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 3px 4px;
+}
+.keyboard-settings .settings-tabs {
+  border-bottom: 1px solid var(--prompt-border);
+  padding-bottom: 10px;
+}
+.keyboard-settings [role='tabpanel'] > label,
+.layout-preview label {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.layout-preview {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--prompt-border);
+}
+.keyboard-settings p {
+  font-size: 12px;
+}
+.jis-keyboard-scroll {
+  overflow-x: auto;
+  padding: 9px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 9px;
+  background: var(--prompt-card);
+}
+.jis-keyboard {
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  grid-template-rows: repeat(4, 48px) 36px;
+  gap: 4px 2px;
+  min-width: 600px;
+}
+.jis-key {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 2px;
+  border: 1px solid var(--prompt-border);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: var(--prompt-field);
+  color: var(--prompt-text);
+  user-select: none;
+}
+.jis-key-label {
+  align-self: flex-start;
+  padding-left: 4px;
+  font-size: 9px;
+  color: var(--prompt-muted);
+}
+.jis-key strong {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+}
+.jis-utility {
+  font-size: 10px;
+  white-space: nowrap;
+  background: var(--prompt-off);
+}
+.jis-enter {
+  grid-column: 55 / 61;
+  grid-row: 2 / 4;
+}
+.jis-key.is-shifted {
+  background: var(--control-selected);
+  color: var(--control-ink);
+  border-color: var(--control-border);
+}
+.jis-extra-keys {
+  font-size: 13px;
+  padding: 8px 12px;
+  background: var(--prompt-card);
+  border-radius: 6px;
+}
+.jis-extra-keys kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 4px;
+  background: var(--prompt-field);
+  color: var(--prompt-text);
+}
+.open-floating-keyboard {
+  margin-top: 10px;
+}
+.floating-keyboard {
+  position: fixed;
+  z-index: 15;
+  width: min(620px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 9px;
+  background: var(--prompt-surface);
+  color: var(--prompt-text);
+  box-shadow: 0 8px 28px #0005;
+}
+.floating-keyboard-handle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 4px 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.floating-keyboard-handle:active {
+  cursor: grabbing;
+}
+.floating-keyboard-handle strong {
+  font-size: 12px;
+}
+.floating-keyboard-handle > span {
+  font-size: 10px;
+  color: var(--prompt-muted);
+}
+.floating-keyboard-handle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.floating-keyboard-close {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.floating-keyboard-close:hover {
+  background: var(--control-hover);
+}
+.floating-keyboard-close .material-symbol-icon {
+  width: 16px;
+  height: 16px;
+}
+.floating-keyboard .jis-keyboard-scroll {
+  padding: 5px;
+}
+.floating-keyboard .jis-keyboard {
+  min-width: 0;
+  grid-template-rows: repeat(4, 34px) 28px;
+  gap: 3px 2px;
+}
+.floating-keyboard button.jis-key {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.floating-keyboard .jis-key-label {
+  font-size: 8px;
+  padding-left: 2px;
+}
+.floating-keyboard .jis-key strong {
+  font-size: 14px;
+}
+.floating-keyboard .jis-utility,
+.floating-keyboard button.jis-utility {
+  font-size: 9px;
+}
+.floating-keyboard button.jis-key:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+.jis-key.is-pressed {
+  background: var(--control-selected-hover);
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+.floating-keyboard .jis-key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.floating-keyboard-hint {
+  margin: 5px 5px 2px;
+  font-size: 10px;
+  color: var(--prompt-muted);
+}
+body:has(.confirmation-overlay) .floating-keyboard {
+  visibility: hidden;
+}
