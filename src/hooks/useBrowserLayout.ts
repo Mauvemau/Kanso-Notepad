@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { observeBrowserHeight } from '../browserHeight';
 
 const compactQuery = '(max-width: 640px), (max-width: 1000px) and (pointer: coarse)';
 
@@ -19,18 +20,7 @@ export function useBrowserLayout(isDesktop: boolean) {
     root.dataset.platform = isDesktop ? 'desktop' : 'browser';
     root.dataset.layout = mobile ? 'mobile' : 'desktop';
     root.dataset.mobilePreview = String(development && preview);
-    const update = () => {
-      const viewport = window.visualViewport;
-      if (viewport && viewport.scale !== 1) return;
-      root.style.setProperty('--browser-height', `${viewport?.height ?? window.innerHeight}px`);
-    };
-    update();
-    window.visualViewport?.addEventListener('resize', update);
-    window.addEventListener('resize', update);
-    return () => {
-      window.visualViewport?.removeEventListener('resize', update);
-      window.removeEventListener('resize', update);
-    };
+    if (!isDesktop && mobile) return observeBrowserHeight(window, document);
   }, [isDesktop, mobile, development, preview]);
   return { mobile, development, preview, togglePreview: () => setPreview((value) => !value) };
 }
