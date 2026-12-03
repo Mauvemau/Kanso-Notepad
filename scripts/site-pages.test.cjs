@@ -14,6 +14,12 @@ test('language pages contain translated static content and reciprocal SEO links'
     assert.ok(html.includes(page.description));
     assert.ok(html.includes(`<link rel="canonical" href="${pageUrl(language)}"`));
     assert.equal((html.match(/<title>/g) ?? []).length, 1);
+    assert.ok(html.includes('sizes="96x96" href="./favicon-96x96.png"'));
+    assert.ok(
+      html.includes('rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"'),
+    );
+    assert.ok(html.includes('name="apple-mobile-web-app-title" content="Kanso Notepad"'));
+    assert.ok(html.includes('rel="manifest" href="./site.webmanifest"'));
     for (const alternate of ['en', 'es', 'pt', 'x-default']) {
       assert.ok(
         html.includes(
