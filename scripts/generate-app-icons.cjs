@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { runIconsTool } = require('app-builder-lib/out/toolsets/icons');
+const { generateBrowserIcons } = require('./generate-browser-icons.cjs');
 
 /** Keep native packaging assets separate from the SVG toolbar icon collection. */
 async function generateAppIcons() {
@@ -15,7 +16,10 @@ async function generateAppIcons() {
   await runIconsTool({ inputFile, outputFormat: 'icns', outDir });
   await fs.copyFile(path.join(linuxDirectory, '512x512.png'), path.join(outDir, 'icon.png'));
   await fs.copyFile(path.join(outDir, 'icon.ico'), path.join(appDirectory, 'public/favicon.ico'));
-  console.log('Generated native app icons and browser favicon from assets/icon.svg.');
+  await generateBrowserIcons(appDirectory);
+  console.log(
+    'Generated native app icons, browser favicons, and home-screen icons from assets/icon.svg.',
+  );
 }
 
 if (require.main === module) {
