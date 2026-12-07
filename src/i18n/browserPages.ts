@@ -25,8 +25,10 @@ export function updateBrowserMetadata(language: Language) {
     'meta[property="og:description"]': page.description,
     'meta[property="og:locale"]': page.locale,
     'meta[property="og:url"]': new URL(page.path, metadata.url).href,
+    'meta[property="og:image"]': metadata.shareImage,
     'meta[name="twitter:title"]': page.title,
     'meta[name="twitter:description"]': page.description,
+    'meta[name="twitter:image"]': metadata.shareImage,
   };
   for (const [selector, content] of Object.entries(values)) {
     document.querySelector(selector)?.setAttribute('content', content);
