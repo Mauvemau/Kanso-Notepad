@@ -42,6 +42,9 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0"
   },
+  "overrides": {
+    "cross-spawn": "7.1.2"
+  },
   "build": {
     "appId": "org.kanso.notepad",
     "productName": "Kanso Notepad",
