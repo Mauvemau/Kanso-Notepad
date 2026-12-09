@@ -97,7 +97,7 @@ function App() {
   const [furiganaEnabled, setFuriganaEnabled] = useState(true);
   const [furiganaPosition, setFuriganaPosition] = useState<'top' | 'bottom'>('top');
   const [kanjiSuggestionsEnabled, setKanjiSuggestionsEnabled] = useState(true);
-  const [fontSize, setFontSize] = useState(15);
+  const [fontSize, setFontSize] = useState(20);
   const [compositionEnabled, setCompositionEnabled] = useState(true);
   const [compositionRange, setCompositionRange] = useState<CompositionRange | null>(null);
   const compositions = useRef(new Map<number, KanaComposition>());
@@ -1821,6 +1821,7 @@ function App() {
               <KanaField
                 typingLayout={activeTypingLayout}
                 key={current.id}
+                autoFocus
                 insertTabs
                 value={current.text}
                 onChange={(v) => {

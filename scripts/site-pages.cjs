@@ -25,13 +25,17 @@ function renderPage(template, language) {
     `<meta property="og:title" content="${escape(page.title)}" />`,
     `<meta property="og:description" content="${escape(page.description)}" />`,
     `<meta property="og:url" content="${pageUrl(language)}" />`,
+    `<meta property="og:image" content="${metadata.shareImage}" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
     `<meta property="og:locale" content="${page.locale}" />`,
     ...Object.values(metadata.languages)
       .filter((other) => other !== page)
       .map((other) => `<meta property="og:locale:alternate" content="${other.locale}" />`),
-    '<meta name="twitter:card" content="summary" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${escape(page.title)}" />`,
     `<meta name="twitter:description" content="${escape(page.description)}" />`,
+    `<meta name="twitter:image" content="${metadata.shareImage}" />`,
     `<link rel="canonical" href="${pageUrl(language)}" />`,
     ...alternates,
     `<link rel="alternate" hreflang="x-default" href="${pageUrl('en')}" />`,

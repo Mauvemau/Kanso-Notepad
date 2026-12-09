@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>Kanso Notepad — Write notes in Japanese</title>
+  <desc>A real editor screenshot shows furigana above and below the text and an open list of kanji conversion candidates.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#294039" />
+      <stop offset="1" stop-color="#172420" />
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#9cae87" stop-opacity=".16" />
+      <stop offset="1" stop-color="#9cae87" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="screen-fade" x2="0" y2="1">
+      <stop stop-color="#202723" stop-opacity="0" />
+      <stop offset="1" stop-color="#202723" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0d1814" flood-opacity=".53" />
+    </filter>
+    <filter id="icon-shadow" x="-35%" y="-35%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#091410" flood-opacity=".72" />
+    </filter>
+    <clipPath id="window">
+      <rect x="70" y="175" width="1060" height="402" rx="15" />
+    </clipPath>
+    <clipPath id="editor">
+      <rect x="70" y="201" width="1060" height="376" />
+    </clipPath>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#background)" />
+  <ellipse cx="985" cy="142" rx="545" ry="350" fill="url(#glow)" />
+
+  <rect x="70" y="46" width="92" height="92" rx="23" fill="#293f37" filter="url(#icon-shadow)" />
+  <image x="70" y="46" width="92" height="92" href="icon.svg" />
+  <rect x="70.5" y="46.5" width="91" height="91" rx="22.5" fill="none" stroke="#a4b7a4" stroke-opacity=".16" />
+  <g fill="#f7f4eb" font-family="Arial, sans-serif">
+    <text x="184" y="98" font-size="55" font-weight="700" textLength="171" lengthAdjust="spacing">Kanso</text>
+    <text x="184" y="126" font-size="23" textLength="171" lengthAdjust="spacing">NOTEPAD</text>
+  </g>
+  <path d="M419 61V124" stroke="#9faf99" stroke-opacity=".36" />
+  <g font-family="Arial, sans-serif">
+    <text x="475" y="87" fill="#f7f4eb" font-size="44" font-weight="700" letter-spacing="-.7">Write notes in Japanese</text>
+    <text x="477" y="122" fill="#d1dbcc" font-size="23">In your browser, without installing a Japanese IME.</text>
+  </g>
+
+  <rect x="70" y="175" width="1060" height="402" rx="15" fill="#202723" filter="url(#shadow)" />
+  <g clip-path="url(#window)">
+    <rect x="70" y="175" width="1060" height="27" fill="#353e36" />
+    <circle cx="90" cy="188" r="3.5" fill="#9aaa90" />
+    <circle cx="104" cy="188" r="3.5" fill="#778474" />
+    <circle cx="118" cy="188" r="3.5" fill="#778474" />
+    <rect x="490" y="180" width="220" height="17" rx="8.5" fill="#29332d" />
+    <text x="600" y="192" text-anchor="middle" fill="#d1dbcc" font-family="Arial, sans-serif" font-size="10">kanso.com.ar</text>
+    <!-- Hide the in-app wordmark and blend the empty bottom of the editor into the frame. -->
+    <image x="70" y="143" width="1060" height="432" href="share-editor-screenshot.png" clip-path="url(#editor)" />
+    <rect x="70" y="522" width="1060" height="55" fill="url(#screen-fade)" />
+  </g>
+  <rect x="70.5" y="175.5" width="1059" height="401" rx="14.5" fill="none" stroke="#82917d" stroke-opacity=".7" />
+</svg>
