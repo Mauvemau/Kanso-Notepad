@@ -1,45 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>Kanso Notepad — Write notes in Japanese</title>
+  <desc>A real editor screenshot shows furigana above and below the text and an open list of kanji conversion candidates.</desc>
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#263832" />
-      <stop offset="1" stop-color="#17231f" />
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#294039" />
+      <stop offset="1" stop-color="#172420" />
     </linearGradient>
-    <filter id="shadow" x="-5%" y="-15%" width="110%" height="140%">
-      <feDropShadow dx="0" dy="13" stdDeviation="16" flood-color="#0c1713" flood-opacity=".3" />
+    <radialGradient id="glow">
+      <stop stop-color="#9cae87" stop-opacity=".16" />
+      <stop offset="1" stop-color="#9cae87" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="screen-fade" x2="0" y2="1">
+      <stop stop-color="#202723" stop-opacity="0" />
+      <stop offset="1" stop-color="#202723" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0d1814" flood-opacity=".53" />
     </filter>
-    <clipPath id="screen">
-      <rect x="78" y="281" width="1044" height="327" rx="5" />
+    <filter id="icon-shadow" x="-35%" y="-35%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#091410" flood-opacity=".72" />
+    </filter>
+    <clipPath id="window">
+      <rect x="70" y="175" width="1060" height="402" rx="15" />
     </clipPath>
-    <clipPath id="icon">
-      <rect x="72" y="42" width="47" height="47" rx="12" />
+    <clipPath id="editor">
+      <rect x="70" y="201" width="1060" height="376" />
     </clipPath>
   </defs>
+
   <rect width="1200" height="630" fill="url(#background)" />
-  <circle cx="1125" cy="40" r="230" fill="#71866d" opacity=".1" />
-  <circle cx="20" cy="600" r="160" fill="#8da28a" opacity=".06" />
+  <ellipse cx="985" cy="142" rx="545" ry="350" fill="url(#glow)" />
 
-  <g>
-    <rect x="72" y="42" width="47" height="47" rx="12" fill="#71866d" />
-    <g clip-path="url(#icon)">
-      <path d="M113 582L142 582L142 -70L113 -70ZM321 274L350 274L350 -31L321 -31ZM334 274L685 274L685 7L334 7L334 36L656 36L656 244L334 244ZM126 582L441 582L441 337L126 337L126 367L412 367L412 553L126 553ZM130 475L430 475L430 446L130 446ZM336 156L672 156L672 127L336 127ZM568 475L881 475L881 446L568 446ZM876 582L876 553L581 553L581 367L876 367L876 337L552 337L552 582ZM867 582L896 582L896 -18Q896 -39 889.5 -49.5Q883 -60 867 -65Q850 -69 814 -69.5Q778 -70 721 -70Q720 -64 716 -55Q712 -46 708 -39Q758 -40 795.5 -40.5Q833 -41 846 -40Q867 -39 867 -19ZM157 747L488 747L488 718L157 718ZM537 747L939 747L939 718L537 718ZM191 832L220 825Q194 761 155.5 701.5Q117 642 75 600Q73 602 68 605.5Q63 609 58 612.5Q53 616 49 618Q93 659 130.5 715Q168 771 191 832ZM576 832L606 825Q579 760 534 703Q489 646 439 607Q437 609 432.5 612.5Q428 616 423 620Q418 624 414 626Q465 659 508 717.5Q551 771 576 832ZM231 726L259 733Q276 706 291 673.5Q306 641 313 618L284 609Q278 632 263 665Q248 698 231 726ZM639 727L665 739Q691 712 715 678.5Q739 645 750 619L724 605Q713 631 689 665Q665 698 639 727Z" transform="translate(95 76) scale(0.040,-0.040) translate(-500 0)" fill="#f7f4eb" stroke="#f7f4eb" stroke-width="28" stroke-linejoin="round" />
-    </g>
-    <text x="132" y="70" fill="#f7f4eb" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing=".5">Kanso</text>
-    <text x="134" y="86" fill="#c2c9b8" font-family="Arial, sans-serif" font-size="8" font-weight="700" letter-spacing="3">NOTEPAD</text>
-    <text x="1122" y="70" text-anchor="end" fill="#c2c9b8" font-family="Arial, sans-serif" font-size="17" letter-spacing="1">KANSO.COM.AR</text>
+  <rect x="70" y="46" width="92" height="92" rx="23" fill="#293f37" filter="url(#icon-shadow)" />
+  <image x="70" y="46" width="92" height="92" href="icon.svg" />
+  <rect x="70.5" y="46.5" width="91" height="91" rx="22.5" fill="none" stroke="#a4b7a4" stroke-opacity=".16" />
+  <g fill="#f7f4eb" font-family="Arial, sans-serif">
+    <text x="184" y="98" font-size="55" font-weight="700" textLength="171" lengthAdjust="spacing">Kanso</text>
+    <text x="184" y="126" font-size="23" textLength="171" lengthAdjust="spacing">NOTEPAD</text>
+  </g>
+  <path d="M419 61V124" stroke="#9faf99" stroke-opacity=".36" />
+  <g font-family="Arial, sans-serif">
+    <text x="475" y="87" fill="#f7f4eb" font-size="44" font-weight="700" letter-spacing="-.7">Write notes in Japanese</text>
+    <text x="477" y="122" fill="#d1dbcc" font-size="23">In your browser, without installing a Japanese IME.</text>
   </g>
 
-  <text x="72" y="139" fill="#bdc8b5" font-family="Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="3">JAPANESE NOTEPAD · KANA · KANJI · FURIGANA</text>
-  <text x="68" y="204" fill="#f7f4eb" font-family="Arial, sans-serif" font-size="53" font-weight="700" letter-spacing="-1.1">Write Japanese in your browser</text>
-  <text x="74" y="239" fill="#c2c9b8" font-family="Arial, sans-serif" font-size="21">No IME installation required. Type kana, convert to kanji, and add furigana.</text>
-
-  <g filter="url(#shadow)">
-    <rect x="68" y="255" width="1064" height="373" rx="13" fill="#1d2823" stroke="#71816c" stroke-width="2" />
-    <path d="M81 256H1119A12 12 0 0 1 1131 268V278H69V268A12 12 0 0 1 81 256Z" fill="#303b34" />
-    <circle cx="91" cy="267" r="4" fill="#93ad91" />
-    <circle cx="106" cy="267" r="4" fill="#71816d" />
-    <circle cx="121" cy="267" r="4" fill="#71816d" />
-    <rect x="477" y="260" width="246" height="14" rx="7" fill="#222d27" />
-    <text x="600" y="270" text-anchor="middle" fill="#c2c9b8" font-family="Arial, sans-serif" font-size="8">kanso.com.ar</text>
-    <image x="78" y="281" width="1044" height="327" preserveAspectRatio="none" clip-path="url(#screen)" xlink:href="share-editor-screenshot.png" />
+  <rect x="70" y="175" width="1060" height="402" rx="15" fill="#202723" filter="url(#shadow)" />
+  <g clip-path="url(#window)">
+    <rect x="70" y="175" width="1060" height="27" fill="#353e36" />
+    <circle cx="90" cy="188" r="3.5" fill="#9aaa90" />
+    <circle cx="104" cy="188" r="3.5" fill="#778474" />
+    <circle cx="118" cy="188" r="3.5" fill="#778474" />
+    <rect x="490" y="180" width="220" height="17" rx="8.5" fill="#29332d" />
+    <text x="600" y="192" text-anchor="middle" fill="#d1dbcc" font-family="Arial, sans-serif" font-size="10">kanso.com.ar</text>
+    <!-- Hide the in-app wordmark and blend the empty bottom of the editor into the frame. -->
+    <image x="70" y="143" width="1060" height="432" href="share-editor-screenshot.png" clip-path="url(#editor)" />
+    <rect x="70" y="522" width="1060" height="55" fill="url(#screen-fade)" />
   </g>
+  <rect x="70.5" y="175.5" width="1059" height="401" rx="14.5" fill="none" stroke="#82917d" stroke-opacity=".7" />
 </svg>
