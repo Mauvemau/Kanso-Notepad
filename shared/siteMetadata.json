@@ -13,16 +13,16 @@
     "es": {
       "path": "es/",
       "locale": "es_AR",
-      "title": "Kanso Notepad | Editor y teclado japonés online, kana y kanji",
-      "description": "Escribe en japonés online gratis. Convierte romaji a hiragana o katakana, elige conversiones a kanji y consulta lecturas en furigana. Sin descargar ni instalar nada.",
+      "title": "Kanso Notepad | Teclado de Japonés Online, Kana y Kanji",
+      "description": "Escribe en japonés online gratis. Convierte romaji a hiragana o katakana, elige conversiones a kanji y lee furigana. Sin instalar nada.",
       "heading": "Editor y teclado japonés online",
       "languageLabel": "Idioma"
     },
     "pt": {
       "path": "pt/",
       "locale": "pt_BR",
-      "title": "Kanso Notepad | Editor e teclado japonês online, kana e kanji",
-      "description": "Escreva em japonês online grátis. Converta romaji em hiragana ou katakana, escolha conversões para kanji e veja as leituras em furigana. Sem baixar ou instalar nada.",
+      "title": "Kanso Notepad | Teclado Japonês Online, Kana e Kanji",
+      "description": "Escreva em japonês online grátis. Converta romaji em hiragana ou katakana, escolha conversões para kanji e leia furigana. Sem instalar nada.",
       "heading": "Editor e teclado japonês online",
       "languageLabel": "Idioma"
     }
