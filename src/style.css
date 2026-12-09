@@ -1096,6 +1096,24 @@ html[data-theme] .binding-cards.has-conflict select {
   margin: 12px 0 10px;
   font-size: 14px;
 }
+.about-notepad {
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 8px;
+}
+.about-notepad summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.about-notepad p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.about-notepad a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
 .keyboard-reference h3:first-child {
   margin-top: 0;
 }

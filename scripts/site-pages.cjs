@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const metadata = require('../shared/siteMetadata.json');
+const about = require('../shared/about.json');
 
 const escape = (value) =>
   value
@@ -13,6 +14,7 @@ const pageUrl = (language) => new URL(metadata.languages[language].path, metadat
 /** Render tiny language entry pages; all of them reference the same bundled assets. */
 function renderPage(template, language) {
   const page = metadata.languages[language];
+  const info = about[language];
   const alternates = Object.keys(metadata.languages).map(
     (code) => `<link rel="alternate" hreflang="${code}" href="${pageUrl(code)}" />`,
   );
@@ -51,6 +53,12 @@ function renderPage(template, language) {
     <h1>${escape(page.heading)}</h1><p>${escape(page.description)}</p>
     <p class="site-loading-status" role="status"><span class="site-loading-spinner" aria-hidden="true"></span>${loading[language]}</p>
     <nav aria-label="${page.languageLabel}"><a href="./" lang="en">English</a> · <a href="./es/" lang="es">Español</a> · <a href="./pt/" lang="pt">Português</a></nav>
+    <details class="site-about">
+      <summary>${escape(info.title)}</summary>
+      <p>${escape(info.intro)}</p>
+      ${info.sections.map((section) => `<section><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('\n      ')}
+      <p><a href="https://github.com/Mauvemau/Kanso-Notepad" target="_blank" rel="noopener noreferrer">${escape(info.repository)}</a></p>
+    </details>
   </main>`;
   return template
     .replace(

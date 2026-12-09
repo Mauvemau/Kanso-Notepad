@@ -3,6 +3,7 @@ import type { TypingLayout } from '../typingLayout';
 import { useEffect, useRef } from 'react';
 import { useLocalization } from '../i18n/Localization';
 import { RomajiReference } from './RomajiReference';
+import { AboutNotepad } from './AboutNotepad';
 
 type Props = {
   onClose: () => void;
@@ -45,6 +46,7 @@ export function KeyboardReferenceDialog({
       <h2 id="keyboard-reference-title">{t('Input reference')}</h2>
       <p>{t('Typing layout: {0}', { 0: t(layout === 'jis' ? 'JIS Kana' : 'Romaji → Kana') })}</p>
       <div className="keyboard-reference-body" tabIndex={0}>
+        <AboutNotepad />
         <h3>{t('Typing controls')}</h3>
         <ul className="keyboard-controls">
           <li>

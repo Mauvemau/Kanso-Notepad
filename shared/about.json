@@ -1,0 +1,32 @@
+{
+  "en": {
+    "title": "About Kanso Notepad",
+    "intro": "Kanso Notepad is a free, open-source Japanese keyboard and text editor for writing notes in your browser without installing a Japanese IME. It also has a desktop version for Windows and Linux.",
+    "sections": [
+      { "title": "Write in kana and kanji", "text": "Type romaji to write hiragana or katakana, choose kana-to-kanji conversions, and display furigana readings above or below kanji. Switch to system input whenever you need to write in another language." },
+      { "title": "Keep your notes", "text": "Work with multiple tabs and restore your notes when you return. Browser notes are stored on this device. Import or export plain text files, or use KWTXT files to preserve the readings chosen for individual words. Export a backup before clearing browser site data." },
+      { "title": "Use it your way", "text": "The browser editor supports desktop and mobile screens. On desktop, choose romaji-to-kana or a JIS kana layout, customize conversion and segmentation keys, and search within the current note. The interface is available in English, Spanish, and Portuguese." }
+    ],
+    "repository": "Source code and releases on GitHub"
+  },
+  "es": {
+    "title": "Acerca de Kanso Notepad",
+    "intro": "Kanso Notepad es un teclado y editor de japonés gratuito y de código abierto para escribir notas en el navegador sin instalar un IME japonés. También tiene una versión de escritorio para Windows y Linux.",
+    "sections": [
+      { "title": "Escribe en kana y kanji", "text": "Escribe romaji para obtener hiragana o katakana, elige conversiones de kana a kanji y muestra lecturas en furigana encima o debajo de los kanji. Cambia a la entrada del sistema cuando necesites escribir en otro idioma." },
+      { "title": "Conserva tus notas", "text": "Trabaja con varias pestañas y recupera tus notas al volver. Las notas del navegador se guardan en este dispositivo. Importa o exporta archivos de texto, o usa archivos KWTXT para conservar las lecturas elegidas para cada palabra. Exporta una copia antes de borrar los datos del sitio en el navegador." },
+      { "title": "Úsalo a tu manera", "text": "El editor web se adapta a pantallas de escritorio y móviles. En escritorio, elige romaji a kana o la distribución JIS de kana, configura las teclas de conversión y segmentación y busca dentro de la nota actual. La interfaz está disponible en inglés, español y portugués." }
+    ],
+    "repository": "Código fuente y versiones en GitHub"
+  },
+  "pt": {
+    "title": "Sobre o Kanso Notepad",
+    "intro": "O Kanso Notepad é um teclado e editor de japonês gratuito e de código aberto para escrever notas no navegador sem instalar um IME japonês. Também oferece uma versão para Windows e Linux.",
+    "sections": [
+      { "title": "Escreva em kana e kanji", "text": "Digite romaji para escrever hiragana ou katakana, escolha conversões de kana para kanji e exiba leituras em furigana acima ou abaixo dos kanji. Alterne para a entrada do sistema quando precisar escrever em outro idioma." },
+      { "title": "Guarde suas notas", "text": "Trabalhe com várias abas e restaure suas notas ao voltar. As notas do navegador são armazenadas neste dispositivo. Importe ou exporte arquivos de texto, ou use arquivos KWTXT para preservar as leituras escolhidas para cada palavra. Exporte uma cópia antes de limpar os dados do site no navegador." },
+      { "title": "Use do seu jeito", "text": "O editor web se adapta a telas de computadores e celulares. No computador, escolha romaji para kana ou o layout JIS de kana, personalize as teclas de conversão e segmentação e pesquise na nota atual. A interface está disponível em inglês, espanhol e português." }
+    ],
+    "repository": "Código-fonte e versões no GitHub"
+  }
+}
