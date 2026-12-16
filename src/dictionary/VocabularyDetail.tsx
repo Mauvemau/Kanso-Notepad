@@ -2,7 +2,7 @@ import type { Vocabulary } from './models';
 import { useState } from 'react';
 import { ToolbarIcon } from '../components/ToolbarIcon';
 import copyIcon from '../../assets/icons/material-symbols-rounded/content_copy.svg';
-import { ReadingLegend, ReadingText } from './ReadingColors';
+import { ReadingLegend, ReadingText, ReadingReferenceNote } from './ReadingColors';
 import { conjugationGroups, conjugationGroup, isFormCategory } from './conjugationForms';
 import { useDictionaryText } from './text';
 
@@ -37,6 +37,9 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
           >
             <ToolbarIcon src={copyIcon} />
           </button>
+          <span className="vocabulary-copy-feedback" role="status">
+            {copyStatus}
+          </span>
         </div>
         <div className="dictionary-row">
           <button type="button" onClick={onEdit}>
@@ -50,7 +53,6 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
           </button>
         </div>
       </header>
-      {!!copyStatus && <p role="status">{copyStatus}</p>}
       <p className="dictionary-muted">
         {t(entry.kind)}
         {entry.grammar ? ` · ${t(entry.grammar as 'godan')}` : ''}
@@ -65,7 +67,7 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
       <div className="vocabulary-detail-tags">
         {entry.readings.map((reading) => (
           <span key={reading}>
-            <ReadingText written={entry.written} reading={reading} />
+            <ReadingText written={entry.written} reading={reading} showRecognition />
           </span>
         ))}
       </div>
@@ -121,6 +123,7 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
           <p className="dictionary-notes">{entry.notes}</p>
         </section>
       )}
+      <ReadingReferenceNote />
     </section>
   );
 }

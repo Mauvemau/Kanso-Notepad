@@ -5,9 +5,10 @@ import { normalizeKana, type Conjugation, type Vocabulary, type WordKind } from 
 import { useDictionaryText } from './text';
 import { SourcePicker } from './SourcePicker';
 import { VocabularyTags, appendTag } from './VocabularyTags';
-import { ReadingLegend } from './ReadingColors';
+import { ReadingLegend, ReadingReferenceNote } from './ReadingColors';
 import { ConjugationEditor } from './ConjugationEditor';
 import { useLocalization } from '../i18n/Localization';
+import { grammarOptions as wordGrammarOptions } from './wordGrammar';
 
 type Props = {
   entry: Vocabulary | null;
@@ -119,10 +120,9 @@ export function VocabularyForm({
       setBusy(false);
     }
   };
-  const grammarOptions =
-    kind === 'verb'
-      ? (['godan', 'ichidan', 'irregular'] as const)
-      : (['iAdj', 'naAdj', 'irregular'] as const);
+  const grammarOptions = wordGrammarOptions[kind === 'verb' ? 'verb' : 'adjective'].filter(
+    (option) => option !== '',
+  );
   return (
     <dialog
       ref={dialog}
@@ -259,6 +259,7 @@ export function VocabularyForm({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
             />
+            <ReadingReferenceNote />
           </fieldset>
         </div>
         {error && (

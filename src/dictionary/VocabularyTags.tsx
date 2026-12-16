@@ -85,7 +85,11 @@ export function VocabularyTags({
         {values.map((value, index) => (
           <li key={`${index}-${value}`}>
             <span>
-              {written === undefined ? value : <ReadingText written={written} reading={value} />}
+              {written === undefined ? (
+                value
+              ) : (
+                <ReadingText written={written} reading={value} showRecognition />
+              )}
             </span>
             <button
               type="button"

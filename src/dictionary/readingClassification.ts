@@ -26,7 +26,10 @@ export function classifyReading(
   const key = normalizeKana(text);
   const spelling = written.normalize('NFKC').trim();
   const unknown: ReadingPart[] = [{ text, kind: 'unknown' }];
-  if (wholeWords[spelling]?.some((value) => normalizeKana(value) === key))
+  if (
+    Object.hasOwn(wholeWords, spelling) &&
+    wholeWords[spelling].some((value) => normalizeKana(value) === key)
+  )
     return [{ text, kind: 'whole' }];
   const characters = [...spelling];
   if (!characters.length || characters.length > 40 || key.length > 160) return unknown;

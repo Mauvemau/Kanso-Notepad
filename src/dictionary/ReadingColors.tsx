@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { loadKanjiReference, loadWholeWordReadings } from './referenceData';
+import { loadKanjiReference, loadWholeWordReadings, loadVocabularyReadings } from './referenceData';
+import { recognizesReading } from './readingRecognition';
 import type { KanjiEntry } from './models';
 import { classifyReading, type ReadingKind } from './readingClassification';
 import { useDictionaryText } from './text';
@@ -10,6 +11,10 @@ type Reference = {
   status: 'loading' | 'ready' | 'error';
 };
 const Context = createContext<Reference>({ kanji: new Map(), wholeWords: {}, status: 'loading' });
+
+export function useReadingReference() {
+  return useContext(Context);
+}
 
 export function ReadingReferenceProvider({ children }: { children: ReactNode }) {
   const [reference, setReference] = useState<Reference>({
@@ -46,29 +51,124 @@ const labelKey = {
   kana: 'kanaPart',
 } as const;
 
-export function ReadingText({ written, reading }: { written: string; reading: string }) {
+function ReadingRecognition({
+  written,
+  reading,
+  unclassified,
+  children,
+  compact = false,
+}: {
+  written: string;
+  reading: string;
+  unclassified: boolean;
+  children: ReactNode;
+  compact?: boolean;
+}) {
+  const t = useDictionaryText();
+  const spelling = written.normalize('NFKC').trim();
+  const [lookup, setLookup] = useState<{
+    spelling: string;
+    status: 'ready' | 'error';
+    entries: Record<string, string[]>;
+  } | null>(null);
+  useEffect(() => {
+    if (!spelling) return;
+    let cancelled = false;
+    void loadVocabularyReadings(spelling)
+      .then((data) => {
+        if (!cancelled) setLookup({ spelling, status: 'ready', entries: data.entries });
+      })
+      .catch(() => {
+        if (!cancelled) setLookup({ spelling, status: 'error', entries: {} });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [spelling]);
+  if (!spelling || !reading.trim()) return <span className="classified-reading">{children}</span>;
+  const status =
+    lookup?.spelling !== spelling
+      ? 'loading'
+      : lookup.status === 'error'
+        ? 'error'
+        : recognizesReading(spelling, reading, lookup.entries)
+          ? 'recognized'
+          : 'unlisted';
+  const label = {
+    loading: 'recognitionLoading',
+    error: 'recognitionUnavailable',
+    recognized: 'recognizedReading',
+    unlisted: 'readingNotFound',
+  } as const;
+  const hint =
+    status === 'recognized'
+      ? `${t('recognizedReadingHint')}${unclassified ? ` ${t('readingTypeUnknown')}.` : ''}`
+      : status === 'unlisted'
+        ? t('readingNotFoundHint')
+        : t(label[status]);
+  return (
+    <span
+      className={
+        compact
+          ? 'classified-reading reading-compact-recognition'
+          : 'classified-reading reading-with-recognition'
+      }
+      data-recognition={status}
+      title={hint}
+    >
+      {children}
+      {!compact && <span className="reading-recognition">{t(label[status])}</span>}
+    </span>
+  );
+}
+
+export function ReadingText({
+  written,
+  reading,
+  showRecognition = false,
+  compactRecognition = false,
+}: {
+  written: string;
+  reading: string;
+  showRecognition?: boolean;
+  compactRecognition?: boolean;
+}) {
   const reference = useContext(Context);
   const t = useDictionaryText();
   const parts = useMemo(
     () => classifyReading(written, reading, reference.kanji, reference.wholeWords),
     [written, reading, reference],
   );
-  return (
-    <span className="classified-reading" lang="ja">
+  const content = (
+    <span lang="ja">
       {parts.map((part, index) => (
         <span
           className={`reading-${part.kind}`}
           key={index}
           title={
-            reference.status === 'ready'
-              ? t(labelKey[part.kind])
-              : t(reference.status === 'loading' ? 'readingLoading' : 'readingUnavailable')
+            (showRecognition || compactRecognition) && part.kind === 'unknown'
+              ? undefined
+              : reference.status === 'ready'
+                ? t(labelKey[part.kind])
+                : t(reference.status === 'loading' ? 'readingLoading' : 'readingUnavailable')
           }
         >
           {part.text}
         </span>
       ))}
     </span>
+  );
+  return showRecognition || compactRecognition ? (
+    <ReadingRecognition
+      written={written}
+      reading={reading}
+      unclassified={parts.some((part) => part.kind === 'unknown')}
+      compact={compactRecognition && !showRecognition}
+    >
+      {content}
+    </ReadingRecognition>
+  ) : (
+    <span className="classified-reading">{content}</span>
   );
 }
 
@@ -84,12 +184,20 @@ export function ReadingLegend() {
           </span>
         ))}
       </div>
-      <p className="dictionary-hint">{t('readingAccuracy')}</p>
       {status !== 'ready' && (
         <p role="status" className="dictionary-hint">
           {t(status === 'loading' ? 'readingLoading' : 'readingUnavailable')}
         </p>
       )}
+    </div>
+  );
+}
+
+export function ReadingReferenceNote() {
+  const t = useDictionaryText();
+  return (
+    <div className="reading-reference-note">
+      <p className="dictionary-hint">{t('readingAccuracy')}</p>
       <a href="https://www.edrdg.org/" target="_blank" rel="noopener noreferrer">
         KANJIDIC2 + JMdict · EDRDG · CC BY-SA 4.0
       </a>

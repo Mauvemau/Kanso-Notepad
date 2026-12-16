@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import type { Mode } from '../models';
 import { KanjiReference } from './KanjiReference';
@@ -8,19 +8,35 @@ import { loadDictionary, saveDictionary } from './store';
 import { useDictionaryText } from './text';
 import icon from '../../assets/kanso-mark.svg';
 import { KansoToolNavigation } from '../components/KansoToolNavigation';
-import { SourceFilter } from './SourceFilter';
+import { VocabularyFilters } from './VocabularyFilters';
+import { VocabularySearch } from './VocabularySearch';
+import {
+  emptyFilters,
+  matchesVocabularyText,
+  matchesVocabularyFilters,
+  vocabularyReadingTypes,
+} from './vocabularyMatching';
 import './dictionary.css';
-import { ReadingReferenceProvider, ReadingText } from './ReadingColors';
+import { ReadingReferenceProvider, ReadingText, useReadingReference } from './ReadingColors';
 import { VocabularyDetail } from './VocabularyDetail';
 
 export default function MyDictionary() {
+  return (
+    <ReadingReferenceProvider>
+      <DictionaryWorkspace />
+    </ReadingReferenceProvider>
+  );
+}
+
+function DictionaryWorkspace() {
   const t = useDictionaryText();
   const [data, setData] = useState<DictionaryData>(emptyDictionary);
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<string | null | undefined>(undefined);
+  const [filters, setFilters] = useState(emptyFilters);
+  const reference = useReadingReference();
   const [kanjiOpen, setKanjiOpen] = useState(false);
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<{ entry: Vocabulary | null } | null>(null);
@@ -132,7 +148,10 @@ export default function MyDictionary() {
         sources: entry.sources.filter((source) => source !== name),
       })),
     }));
-    if (sourceFilter === name) setSourceFilter(undefined);
+    setFilters((previous) => ({
+      ...previous,
+      sources: previous.sources.filter((source) => source !== name),
+    }));
     return true;
   };
   const deleteEntry = async (entry: Vocabulary) => {
@@ -147,15 +166,19 @@ export default function MyDictionary() {
       setError(t('saveError'));
     }
   };
-  const visible = data.entries.filter((entry) => {
-    const matchesSource =
-      sourceFilter === undefined ||
-      (sourceFilter === null ? !entry.sources.length : entry.sources.includes(sourceFilter));
-    const text = [entry.written, ...entry.readings, ...entry.meanings]
-      .join(' ')
-      .toLocaleLowerCase();
-    return matchesSource && text.includes(query.trim().toLocaleLowerCase());
-  });
+  const readingTypes = useMemo(
+    () =>
+      reference.status === 'ready'
+        ? new Map(data.entries.map((entry) => [entry.id, vocabularyReadingTypes(entry, reference)]))
+        : new Map(),
+    [data.entries, reference],
+  );
+  const visible = data.entries.filter(
+    (entry) =>
+      matchesVocabularyText(entry, query) &&
+      matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
+  );
+  const waitingForReadings = filters.readings.length > 0 && reference.status !== 'ready';
   const current = data.entries.find((entry) => entry.id === selected);
   useEffect(() => {
     if (!selected || editor) return;
@@ -165,191 +188,187 @@ export default function MyDictionary() {
   }, [selected, editor]);
 
   return (
-    <ReadingReferenceProvider>
-      <div className="dictionary-app">
-        <header className="browser-brandbar dictionary-topbar">
-          <img src={icon} alt="" />
-          <span className="browser-wordmark dictionary-wordmark">
-            <strong>Kanso</strong>
-            <span>MyDictionary</span>
-          </span>
-          <KansoToolNavigation active="mydictionary" />
-          <div className="dictionary-header-actions">
-            <button
-              type="button"
-              aria-label={t(theme === 'dark' ? 'lightTheme' : 'darkTheme')}
-              title={t(theme === 'dark' ? 'lightTheme' : 'darkTheme')}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-              {theme === 'dark' ? '☀' : '☾'}
-            </button>
-            <LanguageSelector />
-          </div>
-        </header>
-        <main className={kanjiOpen ? 'dictionary-workspace kanji-open' : 'dictionary-workspace'}>
-          <div className="dictionary-main-column">
-            <section className="dictionary-library">
-              <div className="dictionary-library-heading">
-                <div>
-                  <span className="dictionary-eyebrow">MYDICTIONARY</span>
-                  <h1>{t('vocabulary')}</h1>
-                </div>
+    <div className="dictionary-app">
+      <header className="browser-brandbar dictionary-topbar">
+        <img src={icon} alt="" />
+        <span className="browser-wordmark dictionary-wordmark">
+          <strong>Kanso</strong>
+          <span>MyDictionary</span>
+        </span>
+        <KansoToolNavigation active="mydictionary" />
+        <div className="dictionary-header-actions">
+          <button
+            type="button"
+            aria-label={t(theme === 'dark' ? 'lightTheme' : 'darkTheme')}
+            title={t(theme === 'dark' ? 'lightTheme' : 'darkTheme')}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            {theme === 'dark' ? '☀' : '☾'}
+          </button>
+          <LanguageSelector />
+        </div>
+      </header>
+      <main className={kanjiOpen ? 'dictionary-workspace kanji-open' : 'dictionary-workspace'}>
+        <div className="dictionary-main-column">
+          <section className="dictionary-library">
+            <div className="dictionary-library-heading">
+              <div>
+                <span className="dictionary-eyebrow">MYDICTIONARY</span>
+                <h1>{t('vocabulary')}</h1>
+              </div>
+              <button
+                type="button"
+                className="dictionary-primary"
+                disabled={!ready}
+                onClick={() => setEditor({ entry: null })}
+              >
+                + {t('add')}
+              </button>
+            </div>
+            <div className="dictionary-search-tools">
+              <VocabularySearch value={query} onChange={setQuery} />
+              <VocabularyFilters
+                sources={data.sources}
+                value={filters}
+                onChange={setFilters}
+                readingStatus={reference.status}
+              />
+            </div>
+            <p className="dictionary-hint vocabulary-search-hint">{t('vocabularySearchHint')}</p>
+            {waitingForReadings && (
+              <p role="status">
+                {t(reference.status === 'error' ? 'readingUnavailable' : 'readingLoading')}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="dictionary-error">
+                {error}
+              </p>
+            )}
+            {!ready && (
+              <p role={loadFailed ? 'alert' : 'status'}>
+                {loadFailed ? t('loadError') : t('loading')}
+                {loadFailed && (
+                  <button type="button" onClick={() => setAttempt(attempt + 1)}>
+                    {t('retry')}
+                  </button>
+                )}
+              </p>
+            )}
+            {ready && !data.entries.length && (
+              <div className="dictionary-empty">
+                <span className="dictionary-empty-mark" aria-hidden="true">
+                  言
+                </span>
+                <h2>{t('empty')}</h2>
+                <p>{t('emptyText')}</p>
                 <button
                   type="button"
                   className="dictionary-primary"
-                  disabled={!ready}
                   onClick={() => setEditor({ entry: null })}
                 >
                   + {t('add')}
                 </button>
               </div>
-              <div className="dictionary-search-tools">
-                <input
-                  className="dictionary-search"
-                  type="search"
-                  aria-label={t('search')}
-                  placeholder={t('search')}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-                <SourceFilter
-                  sources={data.sources}
-                  value={sourceFilter}
-                  onChange={setSourceFilter}
-                />
-              </div>
-              {error && (
-                <p role="alert" className="dictionary-error">
-                  {error}
-                </p>
-              )}
-              {!ready && (
-                <p role={loadFailed ? 'alert' : 'status'}>
-                  {loadFailed ? t('loadError') : t('loading')}
-                  {loadFailed && (
-                    <button type="button" onClick={() => setAttempt(attempt + 1)}>
-                      {t('retry')}
-                    </button>
-                  )}
-                </p>
-              )}
-              {ready && !data.entries.length && (
-                <div className="dictionary-empty">
-                  <span className="dictionary-empty-mark" aria-hidden="true">
-                    言
+            )}
+            {ready && !!data.entries.length && !visible.length && !waitingForReadings && (
+              <p className="dictionary-muted">{t('noResults')}</p>
+            )}
+            <div className="dictionary-cards">
+              {visible.map((entry) => (
+                <button
+                  type="button"
+                  className={selected === entry.id ? 'vocabulary-card selected' : 'vocabulary-card'}
+                  key={entry.id}
+                  id={`vocabulary-card-${entry.id}`}
+                  aria-expanded={selected === entry.id}
+                  onClick={() => setSelected(selected === entry.id ? null : entry.id)}
+                >
+                  <span className="vocabulary-card-top">
+                    <strong lang="ja">{entry.written}</strong>
+                    <span className="dictionary-badge">{t(entry.kind)}</span>
                   </span>
-                  <h2>{t('empty')}</h2>
-                  <p>{t('emptyText')}</p>
-                  <button
-                    type="button"
-                    className="dictionary-primary"
-                    onClick={() => setEditor({ entry: null })}
-                  >
-                    + {t('add')}
-                  </button>
-                </div>
-              )}
-              {ready && !!data.entries.length && !visible.length && (
-                <p className="dictionary-muted">{t('noResults')}</p>
-              )}
-              <div className="dictionary-cards">
-                {visible.map((entry) => (
-                  <button
-                    type="button"
-                    className={
-                      selected === entry.id ? 'vocabulary-card selected' : 'vocabulary-card'
-                    }
-                    key={entry.id}
-                    id={`vocabulary-card-${entry.id}`}
-                    aria-expanded={selected === entry.id}
-                    onClick={() => setSelected(selected === entry.id ? null : entry.id)}
-                  >
-                    <span className="vocabulary-card-top">
-                      <strong lang="ja">{entry.written}</strong>
-                      <span className="dictionary-badge">{t(entry.kind)}</span>
-                    </span>
-                    <span className="vocabulary-readings" lang="ja">
-                      {entry.readings.map((reading, index) => (
-                        <span key={reading}>
-                          {index > 0 && '・'}
-                          <ReadingText written={entry.written} reading={reading} />
-                        </span>
-                      ))}
-                    </span>
-                    <span className="vocabulary-meanings">{entry.meanings.join(' / ')}</span>
-                    <span className="vocabulary-sources">{entry.sources.join(' · ')}</span>
-                  </button>
-                ))}
-              </div>
-              {current && (
-                <VocabularyDetail
-                  key={current.id}
-                  entry={current}
-                  onEdit={() => setEditor({ entry: current })}
-                  onDelete={() => void deleteEntry(current)}
-                  onClose={() => {
-                    setSelected(null);
-                    document.getElementById(`vocabulary-card-${current.id}`)?.focus();
-                  }}
-                />
-              )}
-              <p className="dictionary-storage">{t('storage')}</p>
-            </section>
-          </div>
-          <div className="dictionary-side-area">
-            <section
-              className="dictionary-panel dictionary-recent"
-              inert={kanjiOpen}
-              aria-hidden={kanjiOpen}
-            >
-              <div className="dictionary-row">
-                <h2>{t('recent')}</h2>
-                <span className="dictionary-badge">{t('planned')}</span>
-              </div>
-              <p className="dictionary-muted">{t('recentText')}</p>
-            </section>
-            <KanjiReference
-              open={kanjiOpen}
-              onToggle={() => {
-                setKanjiOpen(false);
-                requestAnimationFrame(() =>
-                  document.getElementById('dictionary-kanji-trigger')?.focus(),
-                );
-              }}
-              entries={data.entries}
-              onSelectVocabulary={setSelected}
-            />
-            <aside className="dictionary-side-toolbar" aria-label={t('sideToolbar')}>
-              <button
-                id="dictionary-kanji-trigger"
-                type="button"
-                aria-label={t('kanji')}
-                title={t('kanji')}
-                aria-expanded={kanjiOpen}
-                aria-controls="dictionary-kanji-panel"
-                className={kanjiOpen ? 'active' : ''}
-                onClick={() => setKanjiOpen(!kanjiOpen)}
-              >
-                漢
-              </button>
-            </aside>
-          </div>
-        </main>
-        {editor && (
-          <VocabularyForm
-            entry={editor.entry}
+                  <span className="vocabulary-readings" lang="ja">
+                    {entry.readings.map((reading, index) => (
+                      <span key={reading}>
+                        {index > 0 && '・'}
+                        <ReadingText written={entry.written} reading={reading} compactRecognition />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="vocabulary-meanings">{entry.meanings.join(' / ')}</span>
+                  <span className="vocabulary-sources">{entry.sources.join(' · ')}</span>
+                </button>
+              ))}
+            </div>
+            {current && (
+              <VocabularyDetail
+                key={current.id}
+                entry={current}
+                onEdit={() => setEditor({ entry: current })}
+                onDelete={() => void deleteEntry(current)}
+                onClose={() => {
+                  setSelected(null);
+                  document.getElementById(`vocabulary-card-${current.id}`)?.focus();
+                }}
+              />
+            )}
+            <p className="dictionary-storage">{t('storage')}</p>
+          </section>
+        </div>
+        <div className="dictionary-side-area">
+          <section
+            className="dictionary-panel dictionary-recent"
+            inert={kanjiOpen}
+            aria-hidden={kanjiOpen}
+          >
+            <div className="dictionary-row">
+              <h2>{t('recent')}</h2>
+              <span className="dictionary-badge">{t('planned')}</span>
+            </div>
+            <p className="dictionary-muted">{t('recentText')}</p>
+          </section>
+          <KanjiReference
+            open={kanjiOpen}
+            onToggle={() => {
+              setKanjiOpen(false);
+              requestAnimationFrame(() =>
+                document.getElementById('dictionary-kanji-trigger')?.focus(),
+              );
+            }}
             entries={data.entries}
-            sources={data.sources}
-            initialSources={typeof sourceFilter === 'string' ? [sourceFilter] : []}
-            onCreateSource={createSource}
-            onDeleteSource={deleteSource}
-            mode={mode}
-            setMode={setMode}
-            onSave={saveEntry}
-            onClose={() => setEditor(null)}
+            onSelectVocabulary={setSelected}
           />
-        )}
-      </div>
-    </ReadingReferenceProvider>
+          <aside className="dictionary-side-toolbar" aria-label={t('sideToolbar')}>
+            <button
+              id="dictionary-kanji-trigger"
+              type="button"
+              aria-label={t('kanji')}
+              title={t('kanji')}
+              aria-expanded={kanjiOpen}
+              aria-controls="dictionary-kanji-panel"
+              className={kanjiOpen ? 'active' : ''}
+              onClick={() => setKanjiOpen(!kanjiOpen)}
+            >
+              漢
+            </button>
+          </aside>
+        </div>
+      </main>
+      {editor && (
+        <VocabularyForm
+          entry={editor.entry}
+          entries={data.entries}
+          sources={data.sources}
+          initialSources={filters.sources}
+          onCreateSource={createSource}
+          onDeleteSource={deleteSource}
+          mode={mode}
+          setMode={setMode}
+          onSave={saveEntry}
+          onClose={() => setEditor(null)}
+        />
+      )}
+    </div>
   );
 }

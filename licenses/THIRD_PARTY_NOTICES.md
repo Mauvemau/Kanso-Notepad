@@ -163,6 +163,6 @@ Public Domain Dataです。使用・変更・配布に関しては一切の制�
 勝手ながら、沖縄辞書に寄贈された辞書も in the Public Domain' 扱いとさせていただきます。
 ```
 
-## JMdict whole-word readings
+## JMdict spelling and reading references
 
-`public/dictionary/whole-word-readings.json` contains a transformed subset of JMdict by the Electronic Dictionary Research and Development Group (EDRDG), licensed under CC BY-SA 4.0. See [JMDICT-NOTICE.md](JMDICT-NOTICE.md) for source, attribution and transformation details.
+`public/dictionary/whole-word-readings.json` and `public/dictionary/vocabulary-readings/*.json` contain transformed spelling and reading references from JMdict by the Electronic Dictionary Research and Development Group (EDRDG), licensed under CC BY-SA 4.0. See [JMDICT-NOTICE.md](JMDICT-NOTICE.md) for source, attribution and transformation details.

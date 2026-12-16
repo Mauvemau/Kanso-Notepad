@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Mode } from '../models';
 import { DictionaryField } from './DictionaryField';
 import { TrashIcon } from './DictionaryIcons';
 import { useDictionaryText } from './text';
+import { SourceDropdown } from './SourceDropdown';
 
 type Props = {
   sources: string[];
@@ -21,6 +22,8 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeDropdown = useCallback(() => setOpen(false), []);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -61,13 +64,15 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
       <div className="source-picker-controls">
         <button
           type="button"
+          ref={trigger}
           className="source-picker-trigger"
           aria-expanded={open}
           aria-controls="source-picker-options"
           disabled={busy}
           onClick={() => setOpen(!open)}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && open) {
+              event.preventDefault();
               event.stopPropagation();
               setOpen(false);
             }
@@ -91,17 +96,7 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
         </button>
       </div>
       {open && (
-        <div
-          id="source-picker-options"
-          className="source-picker-options"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              setOpen(false);
-              root.current?.querySelector<HTMLButtonElement>('button')?.focus();
-            }
-          }}
-        >
+        <SourceDropdown anchor={trigger} onClose={closeDropdown}>
           {!sources.length && <p className="dictionary-muted">{t('noSource')}</p>}
           {sources.map((source) => (
             <div className="source-picker-option" key={source}>
@@ -132,7 +127,7 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
               </button>
             </div>
           ))}
-        </div>
+        </SourceDropdown>
       )}
       {creating && (
         <div
