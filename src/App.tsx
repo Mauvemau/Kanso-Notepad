@@ -26,6 +26,7 @@ import { message, type LocalizedMessage } from './i18n/messages';
 import { useLocalization } from './i18n/Localization';
 import { SaveNoteDialog, type SaveDialogState } from './components/SaveNoteDialog';
 import { BrowserHeaderActions } from './components/BrowserHeaderActions';
+import { KansoToolNavigation } from './components/KansoToolNavigation';
 import { KanaComposition, type CompositionRange } from './composition';
 import { CompositionHighlight } from './components/CompositionHighlight';
 import type { Mode, Doc, ReadingSegment, FuriganaAnnotation, DocHistory } from './models';
@@ -1595,6 +1596,7 @@ function App() {
             <strong>Kanso</strong>
             <span>Notepad</span>
           </span>
+          <KansoToolNavigation active="notepad" />
           <BrowserHeaderActions mobile={layout.mobile} />
           {layout.mobile && <LanguageSelector />}
         </nav>

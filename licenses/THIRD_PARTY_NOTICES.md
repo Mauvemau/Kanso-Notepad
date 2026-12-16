@@ -25,7 +25,7 @@ Kanso-authored code is licensed under the repository-root [AGPL-3.0-only license
 ## Google Material Symbols Rounded
 
 - **Source:** [google/material-design-icons](https://github.com/google/material-design-icons), pinned commit [`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7).
-- **Bundled files:** `assets/icons/material-symbols-rounded/*.svg` (toolbar, tab, footer, and browser-header icons, including New, Open, Save, Import, Export, Cut, Copy, Paste, Undo, Redo, Add, Close, Format List Numbered, Keyboard, Settings, Help, Smartphone, Bug Report, Search, Arrow Upward, and Arrow Downward).
+- **Bundled files:** `assets/icons/material-symbols-rounded/*.svg` (toolbar, tab, footer, and browser-header icons, including New, Open, Save, Import, Export, Cut, Copy, Paste, Undo, Redo, Add, Close, Format List Numbered, Keyboard, Settings, Help, Smartphone, Bug Report, Search, Arrow Upward, Arrow Downward, Chevron Left, Chevron Right, Keyboard Double Arrow Left, and Keyboard Double Arrow Right).
 - **License:** Apache License 2.0. The full license text is included in [MATERIAL-SYMBOLS-APACHE-2.0.txt](MATERIAL-SYMBOLS-APACHE-2.0.txt).
 - Google requests attribution in an About screen as a courtesy but does not require it. These icon files remain Apache-2.0 licensed and are not relicensed under Kanso's AGPL license.
 
@@ -162,3 +162,7 @@ Public Domain Dataです。使用・変更・配布に関しては一切の制�
 商品などに組み込むことも自由に行なってください。すでにいくつかの辞書には沖縄辞書が採用されています。
 勝手ながら、沖縄辞書に寄贈された辞書も in the Public Domain' 扱いとさせていただきます。
 ```
+
+## JMdict whole-word readings
+
+`public/dictionary/whole-word-readings.json` contains a transformed subset of JMdict by the Electronic Dictionary Research and Development Group (EDRDG), licensed under CC BY-SA 4.0. See [JMDICT-NOTICE.md](JMDICT-NOTICE.md) for source, attribution and transformation details.

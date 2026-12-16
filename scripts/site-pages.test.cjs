@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { renderPage, sitemap, pageUrl } = require('./site-pages.cjs');
+const { renderPage, renderDictionaryPage, sitemap, pageUrl } = require('./site-pages.cjs');
 const metadata = require('../shared/siteMetadata.json');
 const template = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
 
@@ -54,4 +54,22 @@ test('sitemap contains exactly the three published language URLs', () => {
     [...sitemap().matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]),
     ['https://kanso.com.ar/', 'https://kanso.com.ar/es/', 'https://kanso.com.ar/pt/'],
   );
+});
+
+test('MyDictionary entry pages share root assets and retain their own localized URLs', () => {
+  for (const language of ['en', 'es', 'pt']) {
+    const pagePath = `mydictionary/${metadata.languages[language].path}`;
+    const html = renderDictionaryPage(renderPage(template, 'en'), language);
+    const url = new URL(pagePath, metadata.url);
+    const base = new URL(/<base href="([^"]+)"/.exec(html)[1], url);
+    assert.equal(base.href, metadata.url);
+    assert.ok(html.includes(`<link rel="canonical" href="${url.href}"`));
+    assert.ok(html.includes('<title>Kanso MyDictionary</title>'));
+    assert.ok(!html.includes('name="description"'));
+    assert.ok(!html.includes('About Kanso Notepad'));
+    for (const code of ['en', 'es', 'pt']) {
+      const alternate = new URL(`mydictionary/${metadata.languages[code].path}`, metadata.url);
+      assert.ok(html.includes(`hreflang="${code}" href="${alternate.href}"`));
+    }
+  }
 });

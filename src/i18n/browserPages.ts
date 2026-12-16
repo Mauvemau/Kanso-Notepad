@@ -3,12 +3,22 @@ import type { Language } from './preference';
 
 /** Resolve against the frozen asset base, so nested URLs also work on subpath hosts. */
 export function browserLanguageUrl(language: Language, base = document.baseURI): URL {
+  if (isDictionaryPath(location.pathname)) {
+    return new URL(`mydictionary/${language === 'en' ? '' : `${language}/`}`, base);
+  }
   return new URL(metadata.languages[language].path || './', base);
+}
+
+export function isDictionaryPath(pathname: string): boolean {
+  return /\/mydictionary(?:\/(?:es|pt))?\/?(?:index\.html)?$/.test(pathname);
 }
 
 export function browserPageLanguage(pathname: string, basePath: string): Language | null {
   const relative = pathname.startsWith(basePath) ? pathname.slice(basePath.length) : null;
   if (relative === null) return null;
+  if (/^mydictionary(?:\/(?:index\.html)?)?$/.test(relative)) return 'en';
+  const dictionaryLanguage = /^mydictionary\/(es|pt)(?:\/|\/index\.html)?$/.exec(relative);
+  if (dictionaryLanguage) return dictionaryLanguage[1] as Language;
   if (relative === '' || relative === 'index.html') return 'en';
   if (/^es(?:\/|\/index\.html)?$/.test(relative)) return 'es';
   if (/^pt(?:\/|\/index\.html)?$/.test(relative)) return 'pt';
@@ -17,6 +27,11 @@ export function browserPageLanguage(pathname: string, basePath: string): Languag
 
 export function updateBrowserMetadata(language: Language) {
   const page = metadata.languages[language];
+  if (isDictionaryPath(location.pathname)) {
+    document.title = 'Kanso MyDictionary';
+    document.documentElement.dataset.siteLanguage = language;
+    return;
+  }
   document.title = page.title;
   document.documentElement.dataset.siteLanguage = language;
   const values: Record<string, string> = {

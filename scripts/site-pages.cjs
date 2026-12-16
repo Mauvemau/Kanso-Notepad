@@ -85,6 +85,30 @@ function sitemap() {
   );
 }
 
+function renderDictionaryPage(template, language) {
+  const prefix = 'mydictionary/';
+  let html = renderPage(template, language);
+  for (const code of Object.keys(metadata.languages)) {
+    html = html.replaceAll(
+      `href="${pageUrl(code)}"`,
+      `href="${new URL(prefix + metadata.languages[code].path, metadata.url).href}"`,
+    );
+  }
+  html = html.replace(
+    /<base href="[^"]*" \/>/,
+    `<base href="${language === 'en' ? '../' : '../../'}" />`,
+  );
+  html = html.replace(/<title>.*?<\/title>/, '<title>Kanso MyDictionary</title>');
+  html = html.replace(
+    /<meta (?:name="(?:description|twitter:[^"]*)"|property="og:[^"]*")[^>]*>/g,
+    '',
+  );
+  return html.replace(
+    /(<!-- kanso:content:start -->)[\s\S]*?(<!-- kanso:content:end -->)/,
+    '$1<main class="site-loading-card"><div class="site-loading-brand">Kanso MyDictionary</div><p class="site-loading-status"><span class="site-loading-spinner" aria-hidden="true"></span></p></main>$2',
+  );
+}
+
 /** Vite uses this for development and production, including the shipping workflow. */
 function sitePagesPlugin() {
   let output;
@@ -96,6 +120,9 @@ function sitePagesPlugin() {
     transformIndexHtml: {
       order: 'pre',
       handler(html, context) {
+        const requestedPath = (context.originalUrl ?? context.path).split('?')[0];
+        const dictionary = /\/mydictionary(?:\/(es|pt))?\/?(?:index\.html)?$/.exec(requestedPath);
+        if (dictionary) return renderDictionaryPage(html, dictionary[1] ?? 'en');
         const language =
           /\/(es|pt)\/?(?:index\.html)?(?:\?|$)/.exec(context.originalUrl ?? context.path)?.[1] ??
           'en';
@@ -113,6 +140,14 @@ function sitePagesPlugin() {
           renderPage(template, language),
         );
       }
+      for (const language of ['en', 'es', 'pt']) {
+        const directory = path.join(output, 'mydictionary', metadata.languages[language].path);
+        await fs.mkdir(directory, { recursive: true });
+        await fs.writeFile(
+          path.join(directory, 'index.html'),
+          renderDictionaryPage(template, language),
+        );
+      }
       await fs.writeFile(path.join(output, 'sitemap.xml'), sitemap());
       await fs.writeFile(
         path.join(output, 'robots.txt'),
@@ -122,4 +157,4 @@ function sitePagesPlugin() {
   };
 }
 
-module.exports = { renderPage, sitemap, pageUrl, sitePagesPlugin };
+module.exports = { renderPage, renderDictionaryPage, sitemap, pageUrl, sitePagesPlugin };

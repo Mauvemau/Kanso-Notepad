@@ -1,6 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { lazy, Suspense } from 'react';
+import { isDictionaryPath } from './i18n/browserPages';
+const MyDictionary = lazy(() => import('./dictionary/MyDictionary'));
 import { LocalizationProvider } from './i18n/Localization';
 import { ConfirmationProvider } from './components/ConfirmationProvider';
 import { KanaInputProvider } from './components/KanaInputProvider';
@@ -20,7 +23,13 @@ createRoot(document.getElementById('root')!).render(
     <LocalizationProvider>
       <ConfirmationProvider>
         <KanaInputProvider>
-          <App />
+          {!window.kanso && isDictionaryPath(location.pathname) ? (
+            <Suspense fallback={null}>
+              <MyDictionary />
+            </Suspense>
+          ) : (
+            <App />
+          )}
         </KanaInputProvider>
       </ConfirmationProvider>
     </LocalizationProvider>

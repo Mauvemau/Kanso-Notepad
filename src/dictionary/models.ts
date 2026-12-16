@@ -1,0 +1,49 @@
+export type WordKind = 'word' | 'verb' | 'adjective';
+export type Conjugation = {
+  id: string;
+  label: string;
+  written: string;
+  reading: string;
+  category?: string;
+};
+export type Vocabulary = {
+  id: string;
+  written: string;
+  meanings: string[];
+  readings: string[];
+  kind: WordKind;
+  grammar: string;
+  conjugations: Conjugation[];
+  sources: string[];
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+};
+export type DictionaryData = { entries: Vocabulary[]; sources: string[] };
+export type KanjiEntry = {
+  character: string;
+  on: string[];
+  kun: string[];
+  names: string[];
+  meanings: string[];
+  frequency: number;
+};
+export const emptyDictionary = (): DictionaryData => ({ entries: [], sources: [] });
+export const splitValues = (value: string) => [
+  ...new Set(
+    value
+      .split(/[,、\n]+/u)
+      .map((part) => part.trim())
+      .filter(Boolean),
+  ),
+];
+export const normalizeKana = (text: string) =>
+  text
+    .normalize('NFKC')
+    .replace(/[ァ-ヶ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x60));
+export function matchesReadings(entry: KanjiEntry, query: string): boolean {
+  const readings = [...entry.on, ...entry.kun, ...entry.names].map((reading) =>
+    normalizeKana(reading).replace(/[.\-]/g, ''),
+  );
+  return splitValues(query).every((part) => readings.includes(normalizeKana(part)));
+}
