@@ -1,4 +1,4 @@
-import { normalizeKana, type KanjiEntry } from './models.ts';
+import { normalizeKana, normalizeReading, type KanjiEntry } from './models.ts';
 
 export type ReadingKind = 'on' | 'kun' | 'whole' | 'unknown' | 'kana';
 export type ReadingPart = { text: string; kind: ReadingKind };
@@ -23,12 +23,18 @@ export function classifyReading(
   wholeWords: Record<string, string[]>,
 ): ReadingPart[] {
   const text = reading.normalize('NFKC');
-  const key = normalizeKana(text);
+  const key = normalizeReading(text);
+  // Keep the original display text while matching without dictionary notation.
+  const offsets = [...text.matchAll(/./gu)]
+    .filter((match) => normalizeReading(match[0]))
+    .flatMap((match) => Array.from({ length: match[0].length }, (_, index) => match.index + index));
+  const readingSlice = (start: number, end: number) =>
+    text.slice(start === 0 ? 0 : offsets[start], end === key.length ? text.length : offsets[end]);
   const spelling = written.normalize('NFKC').trim();
   const unknown: ReadingPart[] = [{ text, kind: 'unknown' }];
   if (
     Object.hasOwn(wholeWords, spelling) &&
-    wholeWords[spelling].some((value) => normalizeKana(value) === key)
+    wholeWords[spelling].some((value) => normalizeReading(value) === key)
   )
     return [{ text, kind: 'whole' }];
   const characters = [...spelling];
@@ -49,7 +55,7 @@ export function classifyReading(
         for (const value of kanji?.[kind] ?? []) {
           // KANJIDIC's dot separates a kanji's stem from written okurigana.
           for (const candidate of new Set([value.split('.')[0], value.replaceAll('.', '')])) {
-            const base = normalizeKana(candidate).replaceAll('-', '');
+            const base = normalizeReading(candidate);
             if (!base) continue;
             const variants: Option[] = [{ text: base, kind }];
             if (index > 0) {
@@ -84,7 +90,7 @@ export function classifyReading(
       if (!option.text || !key.startsWith(option.text, offset)) continue;
       for (const rest of search(index + 1, offset + option.text.length)) {
         const parts = merge([
-          { text: text.slice(offset, offset + option.text.length), kind: option.kind },
+          { text: readingSlice(offset, offset + option.text.length), kind: option.kind },
           ...rest,
         ]);
         results.set(JSON.stringify(parts), parts);

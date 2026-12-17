@@ -1,0 +1,95 @@
+.dictionary-toolbar-settings {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.dictionary-toolbar-label {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 0 0 5px;
+  border-bottom: 1px solid var(--prompt-border);
+  font-size: 8px;
+  color: var(--prompt-muted);
+}
+.dictionary-transfer-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid var(--prompt-border);
+  border-radius: 12px;
+  background: var(--prompt-surface);
+  color: var(--prompt-text);
+  box-shadow: 0 24px 70px #0005;
+}
+.dictionary-transfer-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dictionary-transfer-dialog::backdrop {
+  background: #10171199;
+  backdrop-filter: blur(3px);
+}
+.dictionary-transfer-dialog > header {
+  padding: 16px 20px;
+  flex: none;
+  border-bottom: 1px solid var(--prompt-border);
+}
+.dictionary-transfer-dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.dictionary-transfer-dialog h3 {
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+.dictionary-transfer-dialog header > button {
+  flex: none;
+  font-size: 12px;
+}
+.dictionary-transfer-body {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 18px 24px 20px 20px;
+}
+.dictionary-transfer-section {
+  padding: 16px 0;
+  border-top: 1px solid var(--prompt-border);
+}
+.dictionary-transfer-section > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dictionary-import-preview {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--prompt-field);
+  border: 1px solid var(--prompt-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.dictionary-import-preview > p {
+  font-size: 12px;
+  margin: 10px 0;
+}
+.dictionary-import-warning {
+  color: var(--delete-text);
+  background: var(--delete-surface);
+  border: 1px solid var(--delete-border);
+  border-radius: 6px;
+  padding: 10px;
+  line-height: 1.6;
+}
+.dictionary-transfer-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}

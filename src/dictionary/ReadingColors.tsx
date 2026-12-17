@@ -66,6 +66,7 @@ function ReadingRecognition({
 }) {
   const t = useDictionaryText();
   const spelling = written.normalize('NFKC').trim();
+  const reference = useReadingReference();
   const [lookup, setLookup] = useState<{
     spelling: string;
     status: 'ready' | 'error';
@@ -86,14 +87,21 @@ function ReadingRecognition({
     };
   }, [spelling]);
   if (!spelling || !reading.trim()) return <span className="classified-reading">{children}</span>;
-  const status =
-    lookup?.spelling !== spelling
+  const vocabulary = lookup?.spelling === spelling ? lookup : null;
+  const recognized = recognizesReading(
+    spelling,
+    reading,
+    vocabulary?.entries ?? {},
+    reference.kanji,
+  );
+  const needsKanji = /^\p{Script=Han}$/u.test(spelling);
+  const status = recognized
+    ? 'recognized'
+    : !vocabulary || (needsKanji && reference.status === 'loading')
       ? 'loading'
-      : lookup.status === 'error'
+      : vocabulary.status === 'error' || (needsKanji && reference.status === 'error')
         ? 'error'
-        : recognizesReading(spelling, reading, lookup.entries)
-          ? 'recognized'
-          : 'unlisted';
+        : 'unlisted';
   const label = {
     loading: 'recognitionLoading',
     error: 'recognitionUnavailable',

@@ -17,8 +17,13 @@ import {
   vocabularyReadingTypes,
 } from './vocabularyMatching';
 import './dictionary.css';
-import { ReadingReferenceProvider, ReadingText, useReadingReference } from './ReadingColors';
-import { VocabularyDetail } from './VocabularyDetail';
+import './dictionaryWorkspace.css';
+import { ReadingReferenceProvider, useReadingReference } from './ReadingColors';
+import { VocabularyBrowser } from './VocabularyBrowser';
+import { DictionaryTransferDialog } from './DictionaryTransferDialog';
+import { encodeDictionaryFile, ImportConfirmationRequired } from './dictionaryFile';
+import { ToolbarIcon } from '../components/ToolbarIcon';
+import settingsIcon from '../../assets/icons/material-symbols-rounded/settings.svg';
 
 export default function MyDictionary() {
   return (
@@ -38,6 +43,7 @@ function DictionaryWorkspace() {
   const [filters, setFilters] = useState(emptyFilters);
   const reference = useReadingReference();
   const [kanjiOpen, setKanjiOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<{ entry: Vocabulary | null } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -106,6 +112,36 @@ function DictionaryWorkspace() {
     } finally {
       writing.current = false;
     }
+  };
+  const exportDictionary = async () => {
+    const latest = await loadDictionary();
+    const content = encodeDictionaryFile(latest);
+    const url = URL.createObjectURL(
+      new Blob([content], { type: 'application/json;charset=utf-8' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kanso-mydictionary-${new Date().toISOString().slice(0, 10)}.kwdi`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importDictionary = async (imported: DictionaryData, confirmed: boolean) => {
+    let needsConfirmation = false;
+    await persist((previous) => {
+      // Check the actual stored contents inside the same transaction as replacement.
+      if (previous.entries.length && !confirmed) {
+        needsConfirmation = true;
+        return previous;
+      }
+      return imported;
+    });
+    if (needsConfirmation) throw new ImportConfirmationRequired();
+    setSelected(null);
+    setQuery('');
+    setFilters(emptyFilters());
   };
   const saveEntry = async (entry: Vocabulary) => {
     await persist((previous) => {
@@ -179,13 +215,6 @@ function DictionaryWorkspace() {
       matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
   );
   const waitingForReadings = filters.readings.length > 0 && reference.status !== 'ready';
-  const current = data.entries.find((entry) => entry.id === selected);
-  useEffect(() => {
-    if (!selected || editor) return;
-    const detail = document.getElementById('dictionary-vocabulary-detail');
-    detail?.focus({ preventScroll: true });
-    detail?.querySelector('header')?.scrollIntoView({ block: 'start' });
-  }, [selected, editor]);
 
   return (
     <div className="dictionary-app">
@@ -211,108 +240,84 @@ function DictionaryWorkspace() {
       <main className={kanjiOpen ? 'dictionary-workspace kanji-open' : 'dictionary-workspace'}>
         <div className="dictionary-main-column">
           <section className="dictionary-library">
-            <div className="dictionary-library-heading">
-              <div>
-                <span className="dictionary-eyebrow">MYDICTIONARY</span>
-                <h1>{t('vocabulary')}</h1>
-              </div>
-              <button
-                type="button"
-                className="dictionary-primary"
-                disabled={!ready}
-                onClick={() => setEditor({ entry: null })}
-              >
-                + {t('add')}
-              </button>
-            </div>
-            <div className="dictionary-search-tools">
-              <VocabularySearch value={query} onChange={setQuery} />
-              <VocabularyFilters
-                sources={data.sources}
-                value={filters}
-                onChange={setFilters}
-                readingStatus={reference.status}
-              />
-            </div>
-            <p className="dictionary-hint vocabulary-search-hint">{t('vocabularySearchHint')}</p>
-            {waitingForReadings && (
-              <p role="status">
-                {t(reference.status === 'error' ? 'readingUnavailable' : 'readingLoading')}
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="dictionary-error">
-                {error}
-              </p>
-            )}
-            {!ready && (
-              <p role={loadFailed ? 'alert' : 'status'}>
-                {loadFailed ? t('loadError') : t('loading')}
-                {loadFailed && (
-                  <button type="button" onClick={() => setAttempt(attempt + 1)}>
-                    {t('retry')}
-                  </button>
-                )}
-              </p>
-            )}
-            {ready && !data.entries.length && (
-              <div className="dictionary-empty">
-                <span className="dictionary-empty-mark" aria-hidden="true">
-                  言
-                </span>
-                <h2>{t('empty')}</h2>
-                <p>{t('emptyText')}</p>
+            <div className="dictionary-library-tools">
+              <div className="dictionary-library-heading">
+                <div>
+                  <h1>{t('vocabulary')}</h1>
+                </div>
                 <button
                   type="button"
                   className="dictionary-primary"
+                  disabled={!ready}
                   onClick={() => setEditor({ entry: null })}
                 >
                   + {t('add')}
                 </button>
               </div>
-            )}
-            {ready && !!data.entries.length && !visible.length && !waitingForReadings && (
-              <p className="dictionary-muted">{t('noResults')}</p>
-            )}
-            <div className="dictionary-cards">
-              {visible.map((entry) => (
-                <button
-                  type="button"
-                  className={selected === entry.id ? 'vocabulary-card selected' : 'vocabulary-card'}
-                  key={entry.id}
-                  id={`vocabulary-card-${entry.id}`}
-                  aria-expanded={selected === entry.id}
-                  onClick={() => setSelected(selected === entry.id ? null : entry.id)}
-                >
-                  <span className="vocabulary-card-top">
-                    <strong lang="ja">{entry.written}</strong>
-                    <span className="dictionary-badge">{t(entry.kind)}</span>
-                  </span>
-                  <span className="vocabulary-readings" lang="ja">
-                    {entry.readings.map((reading, index) => (
-                      <span key={reading}>
-                        {index > 0 && '・'}
-                        <ReadingText written={entry.written} reading={reading} compactRecognition />
-                      </span>
-                    ))}
-                  </span>
-                  <span className="vocabulary-meanings">{entry.meanings.join(' / ')}</span>
-                  <span className="vocabulary-sources">{entry.sources.join(' · ')}</span>
-                </button>
-              ))}
+              <div className="dictionary-search-tools">
+                <VocabularySearch value={query} onChange={setQuery} />
+                <VocabularyFilters
+                  sources={data.sources}
+                  value={filters}
+                  onChange={setFilters}
+                  readingStatus={reference.status}
+                />
+              </div>
+              <p className="dictionary-hint vocabulary-search-hint">{t('vocabularySearchHint')}</p>
+              {waitingForReadings && (
+                <p role="status">
+                  {t(reference.status === 'error' ? 'readingUnavailable' : 'readingLoading')}
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="dictionary-error">
+                  {error}
+                </p>
+              )}
+              {!ready && (
+                <p role={loadFailed ? 'alert' : 'status'}>
+                  {loadFailed ? t('loadError') : t('loading')}
+                  {loadFailed && (
+                    <button type="button" onClick={() => setAttempt(attempt + 1)}>
+                      {t('retry')}
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
-            {current && (
-              <VocabularyDetail
-                key={current.id}
-                entry={current}
-                onEdit={() => setEditor({ entry: current })}
-                onDelete={() => void deleteEntry(current)}
-                onClose={() => {
-                  setSelected(null);
-                  document.getElementById(`vocabulary-card-${current.id}`)?.focus();
-                }}
-              />
-            )}
+            <div className="dictionary-results">
+              {ready && data.entries.length > 0 ? (
+                <VocabularyBrowser
+                  items={visible}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onEdit={(entry) => setEditor({ entry })}
+                  onDelete={(entry) => void deleteEntry(entry)}
+                />
+              ) : (
+                <div className="dictionary-results-scroll">
+                  {ready && (
+                    <div className="dictionary-empty">
+                      <span className="dictionary-empty-mark" aria-hidden="true">
+                        言
+                      </span>
+                      <h2>{t('empty')}</h2>
+                      <p>{t('emptyText')}</p>
+                      <button
+                        type="button"
+                        className="dictionary-primary"
+                        onClick={() => setEditor({ entry: null })}
+                      >
+                        + {t('add')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {ready && !!data.entries.length && !visible.length && !waitingForReadings && (
+                <p className="dictionary-muted dictionary-no-results">{t('noResults')}</p>
+              )}
+            </div>
             <p className="dictionary-storage">{t('storage')}</p>
           </section>
         </div>
@@ -337,7 +342,11 @@ function DictionaryWorkspace() {
               );
             }}
             entries={data.entries}
-            onSelectVocabulary={setSelected}
+            onSelectVocabulary={(id) => {
+              setQuery('');
+              setFilters(emptyFilters());
+              setSelected(id);
+            }}
           />
           <aside className="dictionary-side-toolbar" aria-label={t('sideToolbar')}>
             <button
@@ -352,9 +361,39 @@ function DictionaryWorkspace() {
             >
               漢
             </button>
+            <div className="dictionary-toolbar-settings">
+              <span className="dictionary-toolbar-label">{t('settings')}</span>
+              <button
+                id="dictionary-transfer-trigger"
+                type="button"
+                disabled={!ready}
+                className={transferOpen ? 'active' : ''}
+                aria-label={t('dictionaryTransfer')}
+                title={t('dictionaryTransfer')}
+                aria-haspopup="dialog"
+                onClick={() => setTransferOpen(true)}
+              >
+                <ToolbarIcon src={settingsIcon} />
+              </button>
+            </div>
           </aside>
         </div>
       </main>
+      {transferOpen && (
+        <DictionaryTransferDialog
+          hasEntries={data.entries.length > 0}
+          onExport={exportDictionary}
+          onImport={importDictionary}
+          onClose={() => {
+            setTransferOpen(false);
+            requestAnimationFrame(() =>
+              document
+                .getElementById('dictionary-transfer-trigger')
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
       {editor && (
         <VocabularyForm
           entry={editor.entry}

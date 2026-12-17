@@ -41,9 +41,14 @@ export const normalizeKana = (text: string) =>
   text
     .normalize('NFKC')
     .replace(/[ァ-ヶ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x60));
+
+/** Ignore reading notation, but retain phonetic marks such as ー and dakuten. */
+export const normalizeReading = (text: string) =>
+  normalizeKana(text).replace(/[.・\-‐‑‒–—−\s]/gu, '');
+
 export function matchesReadings(entry: KanjiEntry, query: string): boolean {
   const readings = [...entry.on, ...entry.kun, ...entry.names].map((reading) =>
-    normalizeKana(reading).replace(/[.\-]/g, ''),
+    normalizeReading(reading),
   );
-  return splitValues(query).every((part) => readings.includes(normalizeKana(part)));
+  return splitValues(query).every((part) => readings.includes(normalizeReading(part)));
 }

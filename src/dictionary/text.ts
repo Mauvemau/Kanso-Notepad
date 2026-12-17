@@ -22,6 +22,67 @@ const labels = {
     'No se pudieron actualizar las fuentes. Inténtalo otra vez.',
     'Não foi possível atualizar as fontes. Tente novamente.',
   ],
+  settings: ['Settings', 'Ajustes', 'Ajustes'],
+  dictionaryTransfer: [
+    'Import / export dictionary',
+    'Importar / exportar diccionario',
+    'Importar / exportar dicionário',
+  ],
+  dictionaryTransferHint: [
+    'Back up or move your vocabulary, readings, conjugations, sources, and notes using a .kwdi file.',
+    'Guarda una copia o transfiere tu vocabulario, lecturas, conjugaciones, fuentes y notas con un archivo .kwdi.',
+    'Faça uma cópia ou transfira seu vocabulário, leituras, conjugações, fontes e notas com um arquivo .kwdi.',
+  ],
+  exportDictionary: ['Export dictionary', 'Exportar diccionario', 'Exportar dicionário'],
+  exportDictionaryHint: [
+    'Download a .kwdi copy of your complete dictionary.',
+    'Descarga una copia .kwdi de todo tu diccionario.',
+    'Baixe uma cópia .kwdi do seu dicionário completo.',
+  ],
+  importDictionary: ['Import dictionary', 'Importar diccionario', 'Importar dicionário'],
+  importDictionaryHint: [
+    'Choose a .kwdi file to preview it before importing. Import replaces your dictionary and sources; it does not merge them.',
+    'Elige un archivo .kwdi para revisarlo antes de importar. La importación reemplaza tu diccionario y sus fuentes; no los combina.',
+    'Escolha um arquivo .kwdi para conferir antes de importar. A importação substitui seu dicionário e suas fontes; não os combina.',
+  ],
+  chooseDictionaryFile: ['Choose .kwdi file', 'Elegir archivo .kwdi', 'Escolher arquivo .kwdi'],
+  dictionaryImportSummary: [
+    '{entries} vocabulary entries · {sources} sources',
+    '{entries} entradas de vocabulario · {sources} fuentes',
+    '{entries} entradas de vocabulário · {sources} fontes',
+  ],
+  dictionaryOverwriteWarning: [
+    'Your current dictionary contains vocabulary entries. Importing will overwrite ALL current entries and sources with this file. Export a backup first if you want to keep them.',
+    'Tu diccionario actual contiene vocabulario. La importación sobrescribirá TODAS las entradas y fuentes actuales con las de este archivo. Exporta una copia primero si quieres conservarlas.',
+    'Seu dicionário atual contém vocabulário. A importação substituirá TODAS as entradas e fontes atuais pelas deste arquivo. Exporte uma cópia antes se quiser mantê-las.',
+  ],
+  replaceDictionary: ['Replace dictionary', 'Reemplazar diccionario', 'Substituir dicionário'],
+  kwdiInvalid: [
+    'This is not a valid .kwdi dictionary. Your current dictionary has not been changed.',
+    'Este archivo no es un diccionario .kwdi válido. Tu diccionario actual no se modificó.',
+    'Este arquivo não é um dicionário .kwdi válido. Seu dicionário atual não foi alterado.',
+  ],
+  kwdiVersionError: [
+    'This .kwdi version is not supported. Your current dictionary has not been changed.',
+    'Esta versión de .kwdi no es compatible. Tu diccionario actual no se modificó.',
+    'Esta versão de .kwdi não é compatível. Seu dicionário atual não foi alterado.',
+  ],
+  dictionaryExported: [
+    'Dictionary export ready!',
+    '¡Exportación del diccionario lista!',
+    'Exportação do dicionário pronta!',
+  ],
+  dictionaryImported: ['Dictionary imported!', '¡Diccionario importado!', 'Dicionário importado!'],
+  dictionaryExportError: [
+    'Could not export your dictionary. Please try again.',
+    'No se pudo exportar tu diccionario. Inténtalo otra vez.',
+    'Não foi possível exportar seu dicionário. Tente novamente.',
+  ],
+  dictionaryImportError: [
+    'Could not import your dictionary. Please try again.',
+    'No se pudo importar tu diccionario. Inténtalo otra vez.',
+    'Não foi possível importar seu dicionário. Tente novamente.',
+  ],
   close: ['Close', 'Cerrar', 'Fechar'],
   usedKanji: ['Used in your vocabulary', 'Usados en tu vocabulario', 'Usados no seu vocabulário'],
   unusedKanji: [
@@ -228,9 +289,9 @@ const labels = {
   ],
   recognizedReading: ['Recognized', 'Reconocida', 'Reconhecida'],
   recognizedReadingHint: [
-    'JMdict lists this spelling–reading pair. Recognition is separate from reading-type classification.',
-    'JMdict incluye esta combinación de escritura y lectura. El reconocimiento es independiente de la clasificación de la lectura.',
-    'O JMdict inclui esta combinação de escrita e leitura. O reconhecimento é independente da classificação da leitura.',
+    'The vocabulary or kanji reference lists this reading. Recognition is separate from reading-type classification. Some kanji readings occur only within other words.',
+    'La referencia de vocabulario o kanji incluye esta lectura. El reconocimiento es independiente de su clasificación. Algunas lecturas de kanji solo se usan dentro de otras palabras.',
+    'A referência de vocabulário ou kanji inclui esta leitura. O reconhecimento é independente da classificação. Algumas leituras de kanji só são usadas dentro de outras palavras.',
   ],
   readingTypeUnknown: [
     'Reading type not determined',
@@ -243,9 +304,9 @@ const labels = {
     'Não encontrada na referência',
   ],
   readingNotFoundHint: [
-    'JMdict does not list this spelling–reading pair. Uncommon, name, inflected, or personal readings may still be valid. You can save it as entered.',
-    'JMdict no incluye esta combinación de escritura y lectura. Una lectura poco común, de nombre, conjugada o personal puede ser válida. Puedes guardarla tal como la escribiste.',
-    'O JMdict não inclui esta combinação de escrita e leitura. Uma leitura incomum, de nome, flexionada ou pessoal ainda pode ser válida. Você pode salvá-la como digitou.',
+    'No matching reading was found in the available references. Uncommon, name, inflected, or personal readings may still be valid. You can save it as entered.',
+    'No se encontró una lectura coincidente en las referencias disponibles. Una lectura poco común, de nombre, conjugada o personal puede ser válida. Puedes guardarla tal como la escribiste.',
+    'Nenhuma leitura correspondente foi encontrada nas referências disponíveis. Uma leitura incomum, de nome, flexionada ou pessoal ainda pode ser válida. Você pode salvá-la como digitou.',
   ],
   recognitionLoading: [
     'Checking reference…',
@@ -258,9 +319,9 @@ const labels = {
     'Consulta à referência indisponível',
   ],
   readingAccuracy: [
-    'Colors describe reading types; gray means unclassified. Recognition separately checks whether JMdict lists the word and reading. Neither an unclassified nor an unlisted reading is an error.',
-    'Los colores describen tipos de lectura; el gris indica una lectura sin clasificar. El reconocimiento consulta por separado si JMdict incluye la palabra y su lectura. Una lectura sin clasificar o no registrada no es un error.',
-    'As cores descrevem tipos de leitura; cinza indica uma leitura não classificada. O reconhecimento verifica separadamente se o JMdict inclui a palavra e sua leitura. Uma leitura não classificada ou não registrada não é um erro.',
+    'Colors describe reading types; gray means unclassified. Recognition checks vocabulary pairs and single-kanji readings separately. A missing match or classification does not prove a reading incorrect.',
+    'Los colores describen tipos de lectura; el gris indica una lectura sin clasificar. El reconocimiento consulta las palabras y las lecturas de kanji individuales. La ausencia de una coincidencia o clasificación no demuestra que una lectura sea incorrecta.',
+    'As cores descrevem tipos de leitura; cinza indica uma leitura não classificada. O reconhecimento consulta palavras e leituras de kanji individuais. A ausência de correspondência ou classificação não prova que uma leitura esteja incorreta.',
   ],
   plainForms: ['Plain forms', 'Formas simples', 'Formas simples'],
   politeForms: ['Polite forms', 'Formas corteses', 'Formas polidas'],
