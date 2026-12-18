@@ -1,34 +1,81 @@
 .kanso-tool-navigation {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
   flex: none;
   margin-left: 14px;
+  padding-left: 16px;
+}
+.kanso-tool-navigation::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 24px;
+  transform: translateY(-50%);
+  border-left: 1px solid var(--prompt-border);
 }
 .kanso-tool-links {
   display: flex;
-  gap: 4px;
+  height: 100%;
+  gap: 6px;
 }
-.kanso-tool-links a {
+.kanso-tool-navigation .kanso-tool-links a {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
   color: var(--prompt-muted);
   font-size: 12px;
+  font-weight: 400;
   text-decoration: none;
+  user-select: none;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
-.kanso-tool-links a:hover {
-  background: var(--prompt-card);
+.kanso-tool-navigation .kanso-tool-links a::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--focus-ring);
+  opacity: 0;
+}
+.kanso-tool-navigation .kanso-tool-links a:hover {
+  background: color-mix(in srgb, var(--prompt-card) 55%, transparent);
   color: var(--prompt-text);
 }
-.kanso-tool-links a[aria-current='page'] {
-  background: var(--prompt-card);
-  border-color: var(--prompt-border);
+.kanso-tool-navigation .kanso-tool-links a[aria-current='page'] {
   color: var(--prompt-text);
+  font-weight: 600;
+}
+.kanso-tool-navigation .kanso-tool-links a[aria-current='page']::after {
+  opacity: 1;
 }
 .kanso-tool-links a:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -5px;
+}
+.kanso-tool-beta {
+  position: absolute;
+  top: 7px;
+  right: -4px;
+  padding: 2px 4px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 999px;
+  background: var(--prompt-card);
+  color: var(--prompt-text);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .kanso-tool-select {
   display: none;
@@ -36,6 +83,10 @@
 @media (max-width: 640px) {
   .kanso-tool-navigation {
     margin-left: 0;
+    padding-left: 0;
+  }
+  .kanso-tool-navigation::before {
+    display: none;
   }
   .kanso-tool-links {
     display: none;
@@ -55,6 +106,10 @@
 }
 .window[data-mobile='true'] .kanso-tool-navigation {
   margin-left: 0;
+  padding-left: 0;
+}
+.window[data-mobile='true'] .kanso-tool-navigation::before {
+  display: none;
 }
 .window[data-mobile='true'] .kanso-tool-links {
   display: none;

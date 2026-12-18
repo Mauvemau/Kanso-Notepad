@@ -2,157 +2,235 @@ import { useState } from 'react';
 import type { Mode } from '../models';
 import type { Conjugation, WordKind } from './models';
 import { DictionaryField } from './DictionaryField';
-import { ReadingText } from './ReadingColors';
+import { conjugationGroups, isFormCategory } from './conjugationForms';
+import { ConjugationTable } from './ConjugationTable';
 import {
-  conjugationGroups,
-  conjugationGroup,
-  formLabels,
-  isFormCategory,
-  type FormCategory,
-  type FormGroup,
-} from './conjugationForms';
+  applyConjugationDraft,
+  ConjugationDraftError,
+  emptyConjugationDraft,
+  type ConjugationDraft,
+  type ReadingTarget,
+} from './conjugationDraft';
 import { useDictionaryText } from './text';
 
 type Props = {
   kind: WordKind;
+  grammar: string;
+  written: string;
+  readings: string[];
   forms: Conjugation[];
-  onChange: (forms: Conjugation[]) => void;
+  onChange: (readings: string[], forms: Conjugation[]) => void;
+  draft: ConjugationDraft;
+  setDraft: (value: ConjugationDraft) => void;
   mode: Mode;
 };
-
-function ConjugationGroup({
-  group,
+export function ConjugationEditor({
+  kind,
+  grammar,
+  written,
+  readings,
   forms,
-  allForms,
   onChange,
+  draft,
+  setDraft,
   mode,
-}: {
-  group: { key: FormGroup; categories: FormCategory[] };
-  forms: Conjugation[];
-  allForms: Conjugation[];
-  onChange: Props['onChange'];
-  mode: Mode;
-}) {
+}: Props) {
   const t = useDictionaryText();
-  const [category, setCategory] = useState<FormCategory>(group.categories[0]);
-  const [expanded, setExpanded] = useState(forms.length > 0);
-  const update = (id: string, field: 'label' | 'written' | 'reading', value: string) =>
-    onChange(allForms.map((form) => (form.id === id ? { ...form, [field]: value } : form)));
-  return (
-    <details
-      className="conjugation-group"
-      open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
-    >
-      <summary>
-        {t(group.key)} <span>{forms.length}</span>
-      </summary>
-      <div className="conjugation-group-content">
-        {forms.map((form) => {
-          const label =
-            isFormCategory(form.category) && form.category !== 'customForm'
-              ? t(form.category)
-              : form.label;
-          return (
-            <section className="conjugation-entry" key={form.id}>
-              <div className="dictionary-row">
-                {isFormCategory(form.category) && form.category !== 'customForm' ? (
-                  <strong>{label}</strong>
-                ) : (
-                  <input
-                    aria-label={t('formName')}
-                    placeholder={t('formName')}
-                    value={form.label}
-                    onChange={(event) => update(form.id, 'label', event.target.value)}
-                  />
-                )}
-                <button
-                  type="button"
-                  aria-label={`${t('remove')} ${label || t('customForm')}`}
-                  onClick={() => onChange(allForms.filter((item) => item.id !== form.id))}
-                >
-                  ×
-                </button>
-              </div>
-              <div className="dictionary-form-columns">
-                <div>
-                  <label htmlFor={`conjugation-written-${form.id}`}>{t('form')}</label>
-                  <DictionaryField
-                    id={`conjugation-written-${form.id}`}
-                    label={`${label} · ${t('form')}`}
-                    value={form.written}
-                    onChange={(value) => update(form.id, 'written', value)}
-                    mode={mode}
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`conjugation-reading-${form.id}`}>{t('reading')}</label>
-                  <DictionaryField
-                    id={`conjugation-reading-${form.id}`}
-                    label={`${label} · ${t('reading')}`}
-                    value={form.reading}
-                    onChange={(value) => update(form.id, 'reading', value)}
-                    mode={mode}
-                    conversions={false}
-                  />
-                  {!!form.reading && <ReadingText written={form.written} reading={form.reading} />}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-        <div className="conjugation-add-row">
-          <select
-            aria-label={`${t(group.key)} · ${t('form')}`}
-            value={category}
-            onChange={(event) => setCategory(event.target.value as FormCategory)}
-          >
-            {group.categories.map((value) => (
-              <option key={value} value={value}>
-                {t(value)}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            aria-label={`${t('addForm')} · ${t(group.key)}`}
-            onClick={() =>
-              onChange([
-                ...allForms,
-                {
-                  id: crypto.randomUUID(),
-                  category,
-                  label: formLabels[category],
-                  written: '',
-                  reading: '',
-                },
-              ])
-            }
-          >
-            + {t('addForm')}
-          </button>
-        </div>
-      </div>
-    </details>
-  );
-}
-
-export function ConjugationEditor({ kind, forms, onChange, mode }: Props) {
-  const t = useDictionaryText();
+  const [error, setError] = useState('');
+  const [showWritten, setShowWritten] = useState(false);
+  const add = () => {
+    try {
+      const next = applyConjugationDraft(readings, forms, draft, () => crypto.randomUUID());
+      onChange(next.readings, next.forms);
+      setError('');
+      setDraft({ ...emptyConjugationDraft(), category: draft.category });
+      setShowWritten(false);
+      requestAnimationFrame(() => document.getElementById('conjugation-reading')?.focus());
+    } catch (error) {
+      setError(
+        t(
+          error instanceof ConjugationDraftError && error.reason === 'duplicate'
+            ? 'duplicateFormReading'
+            : 'completeFormReading',
+        ),
+      );
+    }
+  };
+  const edit = (target: ReadingTarget) => {
+    setError('');
+    if (target.type === 'base') {
+      setDraft({ ...emptyConjugationDraft(), reading: readings[target.index], target });
+      setShowWritten(false);
+    } else {
+      const form = forms.find((item) => item.id === target.id);
+      if (!form) return;
+      setDraft({
+        category: isFormCategory(form.category) ? form.category : 'customForm',
+        reading: form.reading || form.written,
+        written: form.written === form.reading ? '' : form.written,
+        label: form.label,
+        target,
+      });
+      setShowWritten(form.written !== form.reading);
+    }
+    requestAnimationFrame(() => document.getElementById('conjugation-reading')?.focus());
+  };
+  const remove = (target: ReadingTarget) => {
+    if (target.type === 'base')
+      onChange(
+        readings.filter((_, index) => index !== target.index),
+        forms,
+      );
+    else
+      onChange(
+        readings,
+        forms.filter((form) => form.id !== target.id),
+      );
+    const editing = draft.target;
+    const removedEditing =
+      editing?.type === target.type &&
+      (target.type === 'base'
+        ? editing.type === 'base' && editing.index === target.index
+        : editing.type === 'form' && editing.id === target.id);
+    if (removedEditing) {
+      setDraft(emptyConjugationDraft());
+      setError('');
+      setShowWritten(false);
+    } else if (target.type === 'base' && editing?.type === 'base' && target.index < editing.index) {
+      setDraft({ ...draft, target: { type: 'base', index: editing.index - 1 } });
+    }
+  };
   return (
     <section className="conjugation-editor">
-      <h3>{t('conjugations')}</h3>
-      <p className="dictionary-hint">{t('conjugationHint')}</p>
-      {conjugationGroups(kind).map((group) => (
-        <ConjugationGroup
-          key={`${kind}-${group.key}`}
-          group={group}
-          forms={forms.filter((form) => conjugationGroup(form) === group.key)}
-          allForms={forms}
-          onChange={onChange}
-          mode={mode}
-        />
-      ))}
+      <h3>{t('readingsAndConjugations')}</h3>
+      <p className="dictionary-hint">{t('conjugationComposerHint')}</p>
+      <div
+        className="conjugation-composer"
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            !event.nativeEvent.isComposing &&
+            event.nativeEvent.keyCode !== 229 &&
+            event.target instanceof HTMLInputElement
+          ) {
+            event.preventDefault();
+            add();
+          }
+        }}
+      >
+        <div className="conjugation-composer-main">
+          <div>
+            <label htmlFor="conjugation-reading">{t('reading')}</label>
+            <DictionaryField
+              id="conjugation-reading"
+              label={t('reading')}
+              value={draft.reading}
+              onChange={(value) => setDraft({ ...draft, reading: value })}
+              mode={mode}
+              conversions={false}
+            />
+          </div>
+          <div>
+            <label htmlFor="conjugation-category">{t('tableForm')}</label>
+            <select
+              id="conjugation-category"
+              value={draft.category}
+              onChange={(event) => {
+                setDraft({
+                  ...draft,
+                  category: event.target.value as ConjugationDraft['category'],
+                });
+                setError('');
+              }}
+            >
+              {conjugationGroups(kind).map((group) => (
+                <optgroup label={t(group.key)} key={group.key}>
+                  {group.key === 'plainForms' && (
+                    <option value="dictionaryForm">
+                      {t(kind === 'verb' || grammar === 'iAdj' ? 'dictionaryNonPast' : 'baseForm')}
+                    </option>
+                  )}
+                  {group.categories
+                    .filter(
+                      (category) =>
+                        category !== 'plainNonPast' ||
+                        (kind === 'adjective' && grammar !== 'iAdj') ||
+                        forms.some((form) => form.category === 'plainNonPast') ||
+                        draft.category === 'plainNonPast',
+                    )
+                    .map((category) => (
+                      <option value={category} key={category}>
+                        {t(category)}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            className="dictionary-primary"
+            disabled={!draft.reading.trim()}
+            onClick={add}
+          >
+            {t(draft.target ? 'updateReading' : 'addTag')}
+          </button>
+        </div>
+        {draft.category === 'customForm' && (
+          <div>
+            <label htmlFor="conjugation-label">{t('formName')}</label>
+            <input
+              id="conjugation-label"
+              value={draft.label}
+              onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+            />
+          </div>
+        )}
+        {draft.category !== 'dictionaryForm' && (
+          <details
+            open={showWritten}
+            onToggle={(event) => setShowWritten(event.currentTarget.open)}
+            className="conjugation-written-option"
+          >
+            <summary>{t('optionalWrittenForm')}</summary>
+            <p className="dictionary-hint">{t('optionalWrittenHint')}</p>
+            <DictionaryField
+              id="conjugation-written"
+              label={t('optionalWrittenForm')}
+              value={draft.written}
+              onChange={(value) => setDraft({ ...draft, written: value })}
+              mode={mode}
+            />
+          </details>
+        )}
+        {draft.target && (
+          <button
+            type="button"
+            className="conjugation-cancel-edit"
+            onClick={() => {
+              setDraft(emptyConjugationDraft());
+              setError('');
+              setShowWritten(false);
+            }}
+          >
+            {t('cancelEditReading')}
+          </button>
+        )}
+        {error && (
+          <p className="dictionary-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <ConjugationTable
+        written={written}
+        readings={readings}
+        forms={forms}
+        kind={kind}
+        grammar={grammar}
+        onEdit={edit}
+        onRemove={remove}
+      />
     </section>
   );
 }

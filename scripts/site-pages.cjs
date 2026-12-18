@@ -3,45 +3,16 @@ const path = require('node:path');
 const metadata = require('../shared/siteMetadata.json');
 const about = require('../shared/about.json');
 
-const escape = (value) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+const dictionaryMetadata = require('../shared/dictionaryMetadata.json');
+const { escape, renderMetadataHead } = require('./page-metadata.cjs');
+const { renderDictionaryPage } = require('./dictionary-pages.cjs');
 const pageUrl = (language) => new URL(metadata.languages[language].path, metadata.url).href;
 
 /** Render tiny language entry pages; all of them reference the same bundled assets. */
 function renderPage(template, language) {
   const page = metadata.languages[language];
   const info = about[language];
-  const alternates = Object.keys(metadata.languages).map(
-    (code) => `<link rel="alternate" hreflang="${code}" href="${pageUrl(code)}" />`,
-  );
-  const head = [
-    `<base href="${language === 'en' ? './' : '../'}" />`,
-    `<title>${escape(page.title)}</title>`,
-    `<meta name="description" content="${escape(page.description)}" />`,
-    '<meta property="og:type" content="website" />',
-    '<meta property="og:site_name" content="Kanso Notepad" />',
-    `<meta property="og:title" content="${escape(page.title)}" />`,
-    `<meta property="og:description" content="${escape(page.description)}" />`,
-    `<meta property="og:url" content="${pageUrl(language)}" />`,
-    `<meta property="og:image" content="${metadata.shareImage}" />`,
-    '<meta property="og:image:width" content="1200" />',
-    '<meta property="og:image:height" content="630" />',
-    `<meta property="og:locale" content="${page.locale}" />`,
-    ...Object.values(metadata.languages)
-      .filter((other) => other !== page)
-      .map((other) => `<meta property="og:locale:alternate" content="${other.locale}" />`),
-    '<meta name="twitter:card" content="summary_large_image" />',
-    `<meta name="twitter:title" content="${escape(page.title)}" />`,
-    `<meta name="twitter:description" content="${escape(page.description)}" />`,
-    `<meta name="twitter:image" content="${metadata.shareImage}" />`,
-    `<link rel="canonical" href="${pageUrl(language)}" />`,
-    ...alternates,
-    `<link rel="alternate" hreflang="x-default" href="${pageUrl('en')}" />`,
-  ].join('\n    ');
+  const head = renderMetadataHead(metadata, language, language === 'en' ? './' : '../');
   // This is visible loading/no-JavaScript content, replaced by the localized editor.
   const loading = {
     en: 'Opening your notepad…',
@@ -78,34 +49,14 @@ function renderPage(template, language) {
 function sitemap() {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    Object.keys(metadata.languages)
-      .map((code) => `  <url><loc>${pageUrl(code)}</loc></url>`)
+    [metadata, dictionaryMetadata]
+      .flatMap((site) =>
+        Object.keys(site.languages).map(
+          (code) => `  <url><loc>${new URL(site.languages[code].path, site.url).href}</loc></url>`,
+        ),
+      )
       .join('\n') +
     '\n</urlset>\n'
-  );
-}
-
-function renderDictionaryPage(template, language) {
-  const prefix = 'mydictionary/';
-  let html = renderPage(template, language);
-  for (const code of Object.keys(metadata.languages)) {
-    html = html.replaceAll(
-      `href="${pageUrl(code)}"`,
-      `href="${new URL(prefix + metadata.languages[code].path, metadata.url).href}"`,
-    );
-  }
-  html = html.replace(
-    /<base href="[^"]*" \/>/,
-    `<base href="${language === 'en' ? '../' : '../../'}" />`,
-  );
-  html = html.replace(/<title>.*?<\/title>/, '<title>Kanso MyDictionary</title>');
-  html = html.replace(
-    /<meta (?:name="(?:description|twitter:[^"]*)"|property="og:[^"]*")[^>]*>/g,
-    '',
-  );
-  return html.replace(
-    /(<!-- kanso:content:start -->)[\s\S]*?(<!-- kanso:content:end -->)/,
-    '$1<main class="site-loading-card"><div class="site-loading-brand">Kanso MyDictionary</div><p class="site-loading-status"><span class="site-loading-spinner" aria-hidden="true"></span></p></main>$2',
   );
 }
 

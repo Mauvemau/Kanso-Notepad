@@ -10,7 +10,7 @@ export function KansoToolNavigation({ active }: { active: Tool }) {
     { id: 'notepad', label: 'Notepad', href: new URL(suffix || './', document.baseURI).href },
     {
       id: 'mydictionary',
-      label: 'MyDictionary',
+      label: 'My Dictionary',
       href: new URL(`mydictionary/${suffix}`, document.baseURI).href,
     },
   ];
@@ -20,6 +20,7 @@ export function KansoToolNavigation({ active }: { active: Tool }) {
         {tools.map((tool) => (
           <a key={tool.id} href={tool.href} aria-current={active === tool.id ? 'page' : undefined}>
             {tool.label}
+            {tool.id === 'mydictionary' && <span className="kanso-tool-beta">Beta</span>}
           </a>
         ))}
       </div>
@@ -35,6 +36,7 @@ export function KansoToolNavigation({ active }: { active: Tool }) {
         {tools.map((tool) => (
           <option key={tool.id} value={tool.id}>
             {tool.label}
+            {tool.id === 'mydictionary' ? ' (Beta)' : ''}
           </option>
         ))}
       </select>

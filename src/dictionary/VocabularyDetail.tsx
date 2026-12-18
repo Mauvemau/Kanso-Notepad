@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ToolbarIcon } from '../components/ToolbarIcon';
 import copyIcon from '../../assets/icons/material-symbols-rounded/content_copy.svg';
 import { ReadingLegend, ReadingText, ReadingReferenceNote } from './ReadingColors';
-import { conjugationGroups, conjugationGroup, isFormCategory } from './conjugationForms';
+import { ConjugationTable } from './ConjugationTable';
 import { useDictionaryText } from './text';
 
 type Props = { entry: Vocabulary; onEdit: () => void; onDelete: () => void; onClose: () => void };
@@ -71,52 +71,30 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
             <span key={meaning}>{meaning}</span>
           ))}
         </div>
-        <h3>{t(entry.kind === 'word' ? 'readings' : 'dictionaryReadings')}</h3>
-        <div className="vocabulary-detail-tags">
-          {entry.readings.map((reading) => (
-            <span key={reading}>
-              <ReadingText written={entry.written} reading={reading} showRecognition />
-            </span>
-          ))}
-        </div>
-        <ReadingLegend />
-        {!!entry.conjugations.length && (
+        {entry.kind === 'word' ? (
+          <>
+            <h3>{t('readings')}</h3>
+            <div className="vocabulary-detail-tags">
+              {entry.readings.map((reading) => (
+                <span key={reading}>
+                  <ReadingText written={entry.written} reading={reading} showRecognition />
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
           <section>
-            <h3>{t('conjugations')}</h3>
-            {conjugationGroups(entry.kind).map((group) => {
-              const forms = entry.conjugations.filter(
-                (form) => conjugationGroup(form) === group.key,
-              );
-              return forms.length ? (
-                <details className="conjugation-group" key={group.key}>
-                  <summary>
-                    {t(group.key)} <span>{forms.length}</span>
-                  </summary>
-                  <dl>
-                    {forms.map((form) => (
-                      <div key={form.id}>
-                        <dt>
-                          {isFormCategory(form.category) && form.category !== 'customForm'
-                            ? t(form.category)
-                            : form.label}
-                        </dt>
-                        <dd>
-                          <span lang="ja">{form.written}</span>
-                          {form.reading && (
-                            <>
-                              <br />
-                              <ReadingText written={form.written} reading={form.reading} />
-                            </>
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </details>
-              ) : null;
-            })}
+            <h3>{t('readingsAndConjugations')}</h3>
+            <ConjugationTable
+              written={entry.written}
+              readings={entry.readings}
+              forms={entry.conjugations}
+              kind={entry.kind}
+              grammar={entry.grammar}
+            />
           </section>
         )}
+        <ReadingLegend />
         {!!entry.sources.length && (
           <section>
             <h3>{t('sources')}</h3>

@@ -1,0 +1,91 @@
+{
+  "name": "Kanso Dictionary",
+  "url": "https://kanso.com.ar/mydictionary/",
+  "shareImage": "https://kanso.com.ar/web-app-icon-512.png",
+  "shareImageWidth": 512,
+  "shareImageHeight": 512,
+  "twitterCard": "summary",
+  "languages": {
+    "en": {
+      "path": "",
+      "locale": "en_US",
+      "title": "Personal Japanese Dictionary Online | Kanso",
+      "description": "Create your own Japanese dictionary online for free. Save vocabulary, meanings, readings and conjugations in one place.",
+      "heading": "Your personal Japanese dictionary online",
+      "languageLabel": "Language",
+      "imageAlt": "Kanso Dictionary logo",
+      "loading": "Opening your dictionary…",
+      "aboutTitle": "About Kanso Dictionary",
+      "intro": "Kanso Dictionary is a free, open-source web app for keeping your own Japanese vocabulary collection. Record the words you learn, their meanings, readings, and conjugations without installing software.",
+      "sections": [
+        {
+          "title": "Vocabulary and readings",
+          "text": "Add Japanese words with your own meanings and one or more readings. Use built-in kana input or your system input method. Reading colors and reference matches help describe readings without treating an unclassified reading as an error."
+        },
+        {
+          "title": "Plain and polite conjugations",
+          "text": "Record verb and adjective forms manually in a table with plain and polite columns. Keep affirmative, negative, non-past, and past forms together, including alternatives and custom forms."
+        },
+        {
+          "title": "Your dictionary on this device",
+          "text": "Your entries are stored in this browser on this device. Export a KWDI file to keep a backup or move your dictionary to another browser. Importing a dictionary replaces the current collection. The interface is available in English, Spanish, and Portuguese. My Dictionary is currently in beta."
+        }
+      ],
+      "noScript": "Enable JavaScript to use the dictionary."
+    },
+    "es": {
+      "path": "es/",
+      "locale": "es_AR",
+      "title": "Diccionario Personal de Japonés Online | Kanso",
+      "description": "Crea tu diccionario de japonés online gratis. Guarda vocabulario, significados, lecturas y conjugaciones en un solo lugar.",
+      "heading": "Tu diccionario personal de japonés online",
+      "languageLabel": "Idioma",
+      "imageAlt": "Logo de Kanso Dictionary",
+      "loading": "Abriendo tu diccionario…",
+      "aboutTitle": "Acerca de Kanso Dictionary",
+      "intro": "Kanso Dictionary es una aplicación web gratuita y de código abierto para crear tu propia colección de vocabulario japonés. Registra las palabras que aprendes, sus significados, lecturas y conjugaciones sin instalar programas.",
+      "sections": [
+        {
+          "title": "Vocabulario y lecturas",
+          "text": "Añade palabras japonesas con tus propios significados y una o varias lecturas. Usa la entrada kana integrada o el método de entrada del sistema. Los colores y las coincidencias con las referencias describen las lecturas sin tratar una lectura sin clasificar como un error."
+        },
+        {
+          "title": "Conjugaciones simples y corteses",
+          "text": "Registra manualmente las formas de verbos y adjetivos en una tabla con columnas de estilo simple y cortés. Reúne formas afirmativas, negativas, de no pasado y de pasado, incluidas variantes y formas propias."
+        },
+        {
+          "title": "Tu diccionario en este dispositivo",
+          "text": "Tus entradas se guardan en este navegador y dispositivo. Exporta un archivo KWDI para conservar una copia o trasladar tu diccionario a otro navegador. Importar un diccionario reemplaza la colección actual. La interfaz está disponible en inglés, español y portugués. My Dictionary está en beta."
+        }
+      ],
+      "noScript": "Activa JavaScript para usar el diccionario."
+    },
+    "pt": {
+      "path": "pt/",
+      "locale": "pt_BR",
+      "title": "Dicionário Pessoal de Japonês Online | Kanso",
+      "description": "Crie seu dicionário de japonês online grátis. Salve vocabulário, significados, leituras e conjugações em um só lugar.",
+      "heading": "Seu dicionário pessoal de japonês online",
+      "languageLabel": "Idioma",
+      "imageAlt": "Logotipo do Kanso Dictionary",
+      "loading": "Abrindo seu dicionário…",
+      "aboutTitle": "Sobre o Kanso Dictionary",
+      "intro": "O Kanso Dictionary é um aplicativo web gratuito e de código aberto para criar sua própria coleção de vocabulário japonês. Registre as palavras que aprende, seus significados, leituras e conjugações sem instalar programas.",
+      "sections": [
+        {
+          "title": "Vocabulário e leituras",
+          "text": "Adicione palavras japonesas com seus próprios significados e uma ou mais leituras. Use a entrada kana integrada ou o método de entrada do sistema. As cores e as correspondências com as referências descrevem as leituras sem tratar uma leitura não classificada como um erro."
+        },
+        {
+          "title": "Conjugações simples e polidas",
+          "text": "Registre manualmente formas de verbos e adjetivos em uma tabela com colunas de estilo simples e polido. Reúna formas afirmativas, negativas, de não passado e de passado, incluindo variantes e formas personalizadas."
+        },
+        {
+          "title": "Seu dicionário neste dispositivo",
+          "text": "Suas entradas são salvas neste navegador e dispositivo. Exporte um arquivo KWDI para manter uma cópia ou transferir seu dicionário para outro navegador. Importar um dicionário substitui a coleção atual. A interface está disponível em inglês, espanhol e português. O My Dictionary está em beta."
+        }
+      ],
+      "noScript": "Ative o JavaScript para usar o dicionário."
+    }
+  }
+}

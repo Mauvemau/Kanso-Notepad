@@ -220,9 +220,17 @@ function DictionaryWorkspace() {
     <div className="dictionary-app">
       <header className="browser-brandbar dictionary-topbar">
         <img src={icon} alt="" />
-        <span className="browser-wordmark dictionary-wordmark">
-          <strong>Kanso</strong>
-          <span>MyDictionary</span>
+        <span
+          className="browser-wordmark dictionary-wordmark"
+          role="img"
+          aria-label="Kanso Dictionary"
+        >
+          <strong aria-hidden="true">Kanso</strong>
+          <span aria-hidden="true">
+            {[...'DICTIONARY'].map((letter, index) => (
+              <span key={index}>{letter}</span>
+            ))}
+          </span>
         </span>
         <KansoToolNavigation active="mydictionary" />
         <div className="dictionary-header-actions">

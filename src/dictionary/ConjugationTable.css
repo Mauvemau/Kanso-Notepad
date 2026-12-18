@@ -1,0 +1,132 @@
+.conjugation-composer {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--prompt-field);
+  border: 1px solid var(--prompt-border);
+  border-radius: 8px;
+}
+.conjugation-composer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 225px) auto;
+  align-items: end;
+  gap: 9px;
+}
+.dictionary-app .conjugation-composer label,
+.dictionary-meanings-only label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.conjugation-composer-main label {
+  margin-top: 0;
+}
+.conjugation-composer-main > button {
+  min-height: 42px;
+}
+.conjugation-written-option {
+  margin-top: 10px;
+}
+.conjugation-written-option > summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--prompt-muted);
+}
+.conjugation-written-option[open] > summary {
+  margin-bottom: 7px;
+}
+.dictionary-app .conjugation-cancel-edit {
+  margin-top: 9px;
+  font-size: 11px;
+}
+.conjugation-composer .dictionary-error {
+  margin: 8px 0 0;
+}
+.conjugation-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin-top: 12px;
+}
+.conjugation-table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.conjugation-table th,
+.conjugation-table td {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--prompt-border);
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.conjugation-table thead th {
+  color: var(--prompt-text);
+  background: var(--prompt-card);
+  font-weight: 600;
+}
+.conjugation-table th:first-child {
+  width: 25%;
+}
+.conjugation-table tbody th {
+  font-weight: 500;
+  color: var(--prompt-muted);
+}
+.conjugation-table td + td {
+  border-left: 1px solid var(--prompt-border);
+}
+.conjugation-cell-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+.conjugation-cell-item + .conjugation-cell-item {
+  margin-top: 10px;
+  border-top: 1px dashed var(--prompt-border);
+  padding-top: 9px;
+}
+.conjugation-cell-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.conjugation-cell-value > span[lang='ja'] {
+  font-size: 14px;
+}
+.conjugation-cell-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.dictionary-app .conjugation-cell-actions button {
+  display: inline-grid;
+  place-items: center;
+  padding: 2px 4px;
+  min-width: 22px;
+  height: 24px;
+  font-size: 10px;
+  border-color: transparent;
+  background: transparent;
+}
+.dictionary-app .conjugation-cell-actions button:hover {
+  border-color: var(--prompt-border);
+  background: var(--prompt-card);
+}
+.conjugation-cell-actions .material-symbol-icon {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 600px) {
+  .conjugation-composer-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .conjugation-composer-main > div:first-child {
+    grid-column: 1 / -1;
+  }
+}

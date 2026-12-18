@@ -1,6 +1,7 @@
-import type { Conjugation, WordKind } from './models';
+import type { WordKind } from './models.ts';
 
 export const formLabels = {
+  plainNonPast: 'Plain non-past',
   plainNegative: 'Plain negative',
   plainPast: 'Plain past',
   plainPastNegative: 'Plain past negative',
@@ -21,7 +22,7 @@ export const formLabels = {
 } as const;
 export type FormCategory = keyof typeof formLabels;
 export type FormGroup = 'plainForms' | 'politeForms' | 'additionalForms';
-const plain: FormCategory[] = ['plainNegative', 'plainPast', 'plainPastNegative'];
+const plain: FormCategory[] = ['plainNonPast', 'plainNegative', 'plainPast', 'plainPastNegative'];
 const polite: FormCategory[] = [
   'politeNonPast',
   'politePast',
@@ -50,12 +51,6 @@ export function conjugationGroups(
     { key: 'politeForms', categories: polite },
     { key: 'additionalForms', categories: additional },
   ];
-}
-
-export function conjugationGroup(form: Conjugation): FormGroup {
-  if (plain.includes(form.category as FormCategory)) return 'plainForms';
-  if (polite.includes(form.category as FormCategory)) return 'politeForms';
-  return 'additionalForms';
 }
 
 export function isFormCategory(value: string | undefined): value is FormCategory {

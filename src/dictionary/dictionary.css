@@ -65,9 +65,23 @@ html[data-app='mydictionary'] body {
   top: 0;
   z-index: 20;
 }
+.dictionary-wordmark {
+  display: grid;
+  grid-template-columns: max-content;
+  justify-content: start;
+  align-content: center;
+}
+.dictionary-wordmark > strong {
+  margin-right: -0.055em;
+}
 .dictionary-wordmark > span {
-  font-size: 7px;
-  letter-spacing: 0.07em;
+  display: flex;
+  justify-content: space-between;
+  width: 0;
+  min-width: calc(100% - 1px);
+  margin-left: 1px;
+  font-size: 8px;
+  letter-spacing: 0;
 }
 .dictionary-header-actions {
   display: flex;
@@ -824,13 +838,6 @@ html[data-app='mydictionary'] body {
   width: auto;
   accent-color: var(--prompt-accent);
 }
-.dictionary-conjugation {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr auto;
-  gap: 8px;
-  margin-bottom: 10px;
-  align-items: start;
-}
 .dictionary-dialog-footer {
   display: flex;
   justify-content: end;
@@ -891,9 +898,6 @@ html[data-app='mydictionary'] body {
   .dictionary-library-heading h1 {
     font-size: 26px;
   }
-  .dictionary-conjugation {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 @media (max-width: 760px) {
   .dictionary-workspace {
@@ -933,7 +937,8 @@ html[data-app='mydictionary'] body {
     font-size: 15px;
   }
   .dictionary-topbar .dictionary-wordmark > span {
-    font-size: 6px;
+    font-size: 7px;
+    min-width: calc(100% - 1.375px);
   }
   .dictionary-topbar img {
     width: 28px;
@@ -975,12 +980,6 @@ html[data-app='mydictionary'] body {
   }
   .dictionary-dialog form {
     padding: 18px;
-  }
-  .dictionary-conjugation {
-    grid-template-columns: 1fr;
-    padding: 12px;
-    border: 1px solid var(--prompt-border);
-    border-radius: 8px;
   }
   .dictionary-recent .dictionary-row {
     align-items: start;
@@ -1061,64 +1060,6 @@ html[data-theme='dark'] {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.conjugation-group {
-  border: 1px solid var(--prompt-border);
-  border-radius: 8px;
-  margin: 9px 0;
-  background: var(--prompt-field);
-}
-.conjugation-group > summary {
-  cursor: pointer;
-  padding: 12px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.conjugation-group > summary > span {
-  float: right;
-  color: var(--prompt-muted);
-  font-size: 11px;
-  padding-inline: 8px;
-}
-.conjugation-group-content {
-  padding: 0 12px 12px;
-}
-.conjugation-entry {
-  border-top: 1px solid var(--prompt-border);
-  padding: 12px 0;
-}
-.conjugation-entry > .dictionary-row > strong {
-  font-size: 12px;
-  font-weight: 500;
-}
-.dictionary-app .conjugation-entry > .dictionary-row > button {
-  padding: 0;
-  width: 26px;
-  height: 26px;
-  font-size: 20px;
-}
-.conjugation-entry .dictionary-form-columns {
-  gap: 12px;
-}
-.conjugation-entry .dictionary-form-columns label {
-  margin: 8px 0 5px;
-  font-size: 11px;
-}
-.conjugation-entry .classified-reading {
-  display: block;
-  font-size: 12px;
-  margin-top: 5px;
-}
-.conjugation-add-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-.conjugation-add-row select {
-  flex: 1;
-}
-.conjugation-add-row button {
-  flex: none;
-}
 .vocabulary-detail-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1134,9 +1075,6 @@ html[data-theme='dark'] {
 .vocabulary-detail > h3,
 .vocabulary-detail > section > h3 {
   margin: 20px 0 9px;
-}
-.vocabulary-detail .conjugation-group dl {
-  padding: 0 12px 12px;
 }
 .dictionary-dialog form {
   display: flex;
@@ -1181,12 +1119,6 @@ html[data-theme='dark'] {
     margin-bottom: 6px;
   }
 }
-@media (max-width: 600px) {
-  .conjugation-add-row {
-    flex-direction: column;
-  }
-}
-
 .vocabulary-detail-title {
   display: flex;
   align-items: center;

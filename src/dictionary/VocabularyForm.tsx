@@ -7,6 +7,11 @@ import { SourcePicker } from './SourcePicker';
 import { VocabularyTags, appendTag } from './VocabularyTags';
 import { ReadingLegend, ReadingReferenceNote } from './ReadingColors';
 import { ConjugationEditor } from './ConjugationEditor';
+import {
+  applyConjugationDraft,
+  ConjugationDraftError,
+  emptyConjugationDraft,
+} from './conjugationDraft';
 import { useLocalization } from '../i18n/Localization';
 import { grammarOptions as wordGrammarOptions } from './wordGrammar';
 
@@ -43,6 +48,7 @@ export function VocabularyForm({
   const [readings, setReadings] = useState(entry?.readings ?? []);
   const [meaningDraft, setMeaningDraft] = useState('');
   const [readingDraft, setReadingDraft] = useState('');
+  const [conjugationDraft, setConjugationDraft] = useState(emptyConjugationDraft);
   const [kind, setKind] = useState<WordKind>(entry?.kind ?? 'word');
   const [grammar, setGrammar] = useState(entry?.grammar ?? '');
   const [conjugations, setConjugations] = useState<Conjugation[]>(entry?.conjugations ?? []);
@@ -63,9 +69,29 @@ export function VocabularyForm({
     const nextMeanings = appendTag(meanings, meaningDraft, (value) =>
       value.normalize('NFKC').toLowerCase(),
     );
-    const nextReadings = appendTag(readings, readingDraft, normalizeKana);
+    let nextReadings =
+      kind === 'word' ? appendTag(readings, readingDraft, normalizeKana) : readings;
+    let nextConjugations = conjugations;
+    if (kind !== 'word') {
+      try {
+        const next = applyConjugationDraft(readings, conjugations, conjugationDraft, () =>
+          crypto.randomUUID(),
+        );
+        nextReadings = next.readings;
+        nextConjugations = next.forms;
+      } catch (error) {
+        setError(
+          t(
+            error instanceof ConjugationDraftError && error.reason === 'duplicate'
+              ? 'duplicateFormReading'
+              : 'completeFormReading',
+          ),
+        );
+        return;
+      }
+    }
     if (!written.trim() || !nextMeanings.length || !nextReadings.length) {
-      setError(t('required'));
+      setError(t(kind === 'word' ? 'required' : 'requiredInflected'));
       return;
     }
     const duplicate = entries.some(
@@ -82,7 +108,7 @@ export function VocabularyForm({
     }
     if (
       kind !== 'word' &&
-      conjugations.some((form) => !form.label.trim() || !form.written.trim())
+      nextConjugations.some((form) => !form.label.trim() || !form.written.trim())
     ) {
       setError(t('incompleteForm'));
       return;
@@ -101,7 +127,7 @@ export function VocabularyForm({
         conjugations:
           kind === 'word'
             ? []
-            : conjugations.map((form) => ({
+            : nextConjugations.map((form) => ({
                 ...form,
                 label: form.label.trim(),
                 written: form.written.trim(),
@@ -159,6 +185,7 @@ export function VocabularyForm({
                   onChange={(event) => {
                     setKind(event.target.value as WordKind);
                     setGrammar('');
+                    setConjugationDraft(emptyConjugationDraft());
                   }}
                 >
                   {(['word', 'verb', 'adjective'] as const).map((value) => (
@@ -197,7 +224,9 @@ export function VocabularyForm({
               mode={mode}
               autoFocus
             />
-            <div className="dictionary-form-columns">
+            <div
+              className={kind === 'word' ? 'dictionary-form-columns' : 'dictionary-meanings-only'}
+            >
               <div>
                 <label htmlFor="word-meanings">{t('meanings')}</label>
                 <VocabularyTags
@@ -211,36 +240,46 @@ export function VocabularyForm({
                 />
                 <p className="dictionary-hint">{t('meaningsHint')}</p>
               </div>
-              <div>
-                <label htmlFor="word-readings">
-                  {t(kind === 'word' ? 'readings' : 'dictionaryReadings')}
-                </label>
-                <VocabularyTags
-                  id="word-readings"
-                  label={t(kind === 'word' ? 'readings' : 'dictionaryReadings')}
-                  values={readings}
-                  onChange={setReadings}
-                  draft={readingDraft}
-                  onDraftChange={setReadingDraft}
-                  normalize={normalizeKana}
-                  written={written}
-                  mode={mode}
-                />
-                {/^\p{Script=Han}$/u.test(written.trim()) && (
-                  <p className="dictionary-hint">{t('singleHint')}</p>
-                )}
-                <p className="dictionary-hint">{t('readingsHint')}</p>
-              </div>
+              {kind === 'word' && (
+                <div>
+                  <label htmlFor="word-readings">
+                    {t(kind === 'word' ? 'readings' : 'dictionaryReadings')}
+                  </label>
+                  <VocabularyTags
+                    id="word-readings"
+                    label={t(kind === 'word' ? 'readings' : 'dictionaryReadings')}
+                    values={readings}
+                    onChange={setReadings}
+                    draft={readingDraft}
+                    onDraftChange={setReadingDraft}
+                    normalize={normalizeKana}
+                    written={written}
+                    mode={mode}
+                  />
+                  {/^\p{Script=Han}$/u.test(written.trim()) && (
+                    <p className="dictionary-hint">{t('singleHint')}</p>
+                  )}
+                  <p className="dictionary-hint">{t('readingsHint')}</p>
+                </div>
+              )}
             </div>
-            <ReadingLegend />
             {kind !== 'word' && (
               <ConjugationEditor
                 kind={kind}
+                grammar={grammar}
+                written={written}
+                readings={readings}
                 forms={conjugations}
-                onChange={setConjugations}
+                onChange={(nextReadings, nextForms) => {
+                  setReadings(nextReadings);
+                  setConjugations(nextForms);
+                }}
+                draft={conjugationDraft}
+                setDraft={setConjugationDraft}
                 mode={mode}
               />
             )}
+            <ReadingLegend />
             <section>
               <h3>{t('sources')}</h3>
               <p className="dictionary-hint">{t('sourceHint')}</p>

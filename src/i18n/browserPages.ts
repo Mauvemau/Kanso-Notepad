@@ -1,5 +1,19 @@
 import metadata from '../../shared/siteMetadata.json';
+import dictionaryMetadata from '../../shared/dictionaryMetadata.json';
 import type { Language } from './preference';
+
+type BrowserSiteMetadata = {
+  name?: string;
+  url: string;
+  shareImage: string;
+  shareImageWidth?: number;
+  shareImageHeight?: number;
+  twitterCard?: string;
+  languages: Record<
+    Language,
+    { path: string; locale: string; title: string; description: string; imageAlt?: string }
+  >;
+};
 
 /** Resolve against the frozen asset base, so nested URLs also work on subpath hosts. */
 export function browserLanguageUrl(language: Language, base = document.baseURI): URL {
@@ -26,12 +40,11 @@ export function browserPageLanguage(pathname: string, basePath: string): Languag
 }
 
 export function updateBrowserMetadata(language: Language) {
-  const page = metadata.languages[language];
-  if (isDictionaryPath(location.pathname)) {
-    document.title = 'Kanso MyDictionary';
-    document.documentElement.dataset.siteLanguage = language;
-    return;
-  }
+  const site: BrowserSiteMetadata = isDictionaryPath(location.pathname)
+    ? dictionaryMetadata
+    : metadata;
+  const page = site.languages[language];
+  const name = site.name ?? 'Kanso Notepad';
   document.title = page.title;
   document.documentElement.dataset.siteLanguage = language;
   const values: Record<string, string> = {
@@ -39,22 +52,31 @@ export function updateBrowserMetadata(language: Language) {
     'meta[property="og:title"]': page.title,
     'meta[property="og:description"]': page.description,
     'meta[property="og:locale"]': page.locale,
-    'meta[property="og:url"]': new URL(page.path, metadata.url).href,
-    'meta[property="og:image"]': metadata.shareImage,
+    'meta[property="og:site_name"]': name,
+    'meta[property="og:url"]': new URL(page.path, site.url).href,
+    'meta[property="og:image"]': site.shareImage,
+    'meta[property="og:image:width"]': String(site.shareImageWidth ?? 1200),
+    'meta[property="og:image:height"]': String(site.shareImageHeight ?? 630),
+    'meta[name="twitter:card"]': site.twitterCard ?? 'summary_large_image',
     'meta[name="twitter:title"]': page.title,
     'meta[name="twitter:description"]': page.description,
-    'meta[name="twitter:image"]': metadata.shareImage,
+    'meta[name="twitter:image"]': site.shareImage,
+    'meta[name="apple-mobile-web-app-title"]': name,
   };
+  if (page.imageAlt) {
+    values['meta[property="og:image:alt"]'] = page.imageAlt;
+    values['meta[name="twitter:image:alt"]'] = page.imageAlt;
+  }
   for (const [selector, content] of Object.entries(values)) {
     document.querySelector(selector)?.setAttribute('content', content);
   }
   document
     .querySelector('link[rel="canonical"]')
-    ?.setAttribute('href', new URL(page.path, metadata.url).href);
+    ?.setAttribute('href', new URL(page.path, site.url).href);
   document
     .querySelectorAll('meta[property="og:locale:alternate"]')
     .forEach((node) => node.remove());
-  for (const [code, alternate] of Object.entries(metadata.languages)) {
+  for (const [code, alternate] of Object.entries(site.languages)) {
     if (code === language) continue;
     const tag = document.createElement('meta');
     tag.setAttribute('property', 'og:locale:alternate');
