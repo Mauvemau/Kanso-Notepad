@@ -324,6 +324,10 @@ html[data-app='mydictionary'] body {
   gap: 14px;
 }
 .dictionary-app .vocabulary-card {
+  position: relative;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
   display: grid;
   gap: 8px;
   padding: 18px;
@@ -340,6 +344,159 @@ html[data-app='mydictionary'] body {
   gap: 8px;
   align-items: start;
   justify-content: space-between;
+}
+.category-picker-controls,
+.category-create,
+.batch-form-add {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.category-picker-controls select,
+.category-create input {
+  flex: 1;
+  min-width: 0;
+}
+.category-create {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.category-picker-controls button {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.category-filter-group {
+  border-top: 1px solid var(--prompt-border);
+  padding-top: 12px;
+}
+.category-filter-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-bottom: 8px;
+}
+.vocabulary-category {
+  color: var(--prompt-muted);
+  font-size: 11px;
+}
+.dictionary-library-heading .dictionary-select-trigger {
+  margin-left: auto;
+}
+.dictionary-library.selection-mode .dictionary-library-tools {
+  background: color-mix(in srgb, var(--prompt-accent) 12%, var(--prompt-field));
+  border-bottom: 1px solid var(--prompt-border);
+}
+.dictionary-selection-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+.dictionary-selection-controls,
+.dictionary-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dictionary-selection-controls {
+  flex-wrap: wrap;
+}
+.dictionary-selection-controls strong {
+  margin-right: 8px;
+}
+.dictionary-batch-actions {
+  margin-left: auto;
+}
+.dictionary-selection-bar > .dictionary-hint {
+  flex-basis: 100%;
+}
+.dictionary-selection-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.selection-action-label {
+  display: grid;
+}
+.selection-action-label > span {
+  grid-area: 1 / 1;
+}
+.selection-action-label > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.vocabulary-preview-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.dictionary-form-section {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--prompt-border);
+}
+.dictionary-form-section > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.dictionary-form-section > label {
+  display: block;
+  margin: 12px 0 7px;
+}
+.dictionary-app .dictionary-danger {
+  border-color: #b46470;
+  color: var(--prompt-text);
+  background: color-mix(in srgb, #b46470 20%, var(--prompt-field));
+}
+.selection-mode .vocabulary-card {
+  padding-right: 46px;
+  border-style: dashed;
+}
+.dictionary-app .vocabulary-card.batch-selected {
+  border: 1px solid var(--prompt-accent);
+  background: color-mix(in srgb, var(--prompt-accent) 24%, var(--prompt-surface));
+  box-shadow: inset 0 0 0 1px var(--prompt-accent);
+}
+.vocabulary-selection-mark {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  border: 1px solid var(--prompt-border);
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+.vocabulary-selection-mark svg {
+  display: block;
+}
+.batch-selected .vocabulary-selection-mark {
+  background: var(--prompt-accent);
+  color: var(--prompt-accent-text);
+  border-color: var(--prompt-accent);
+}
+.batch-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.batch-check input[type='checkbox'] {
+  width: auto;
+}
+.batch-form-add {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.batch-form-add input {
+  flex: 1;
+  min-width: 140px;
 }
 .vocabulary-card-top strong {
   font-size: 26px;
@@ -849,10 +1006,11 @@ html[data-app='mydictionary'] body {
 }
 .vocabulary-tag-list {
   display: flex;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 7px;
   padding: 0;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   list-style: none;
 }
 .vocabulary-tag-list li {
@@ -861,7 +1019,7 @@ html[data-app='mydictionary'] body {
   gap: 6px;
   min-width: 0;
   max-width: 100%;
-  padding: 4px 5px 4px 10px;
+  padding: 3px 4px 3px 8px;
   border: 1px solid var(--prompt-border);
   border-radius: 6px;
   background: var(--prompt-card);
@@ -885,6 +1043,10 @@ html[data-app='mydictionary'] body {
 .dictionary-app .vocabulary-tag-list button:hover {
   background: var(--delete-surface);
   color: var(--delete-text);
+}
+.vocabulary-tag-list button .material-symbol-icon {
+  width: 16px;
+  height: 16px;
 }
 .dictionary-form-fields h3 {
   font-size: 14px;

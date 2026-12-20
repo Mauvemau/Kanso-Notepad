@@ -37,7 +37,7 @@ const wrap = (dictionary: unknown, version: unknown = 1) =>
   JSON.stringify({ format: 'kwdi', version, dictionary });
 test('KWDI preserves all user fields, Japanese text, source associations and legacy forms', () => {
   const file = encodeDictionaryFile(sample);
-  assert.equal(JSON.parse(file).version, 1);
+  assert.equal(JSON.parse(file).version, 2);
   assert.deepEqual(decodeDictionaryFile(file), sample);
   assert.deepEqual(decodeDictionaryFile('\uFEFF' + file), sample);
 });
@@ -59,7 +59,7 @@ test('invalid formats and unsupported versions are rejected before data can be i
   ])
     assert.throws(() => decodeDictionaryFile(file), DictionaryFileError);
   assert.throws(
-    () => decodeDictionaryFile(wrap(sample, 2)),
+    () => decodeDictionaryFile(wrap(sample, 3)),
     (error: unknown) => error instanceof DictionaryFileError && error.reason === 'version',
   );
 });

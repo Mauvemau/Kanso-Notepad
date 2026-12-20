@@ -12,9 +12,18 @@ type Props = {
   onCreate: (name: string) => Promise<string>;
   onDelete: (name: string) => Promise<boolean>;
   mode: Mode;
+  allowDelete?: boolean;
 };
 
-export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, mode }: Props) {
+export function SourcePicker({
+  sources,
+  selected,
+  onChange,
+  onCreate,
+  onDelete,
+  mode,
+  allowDelete = true,
+}: Props) {
   const t = useDictionaryText();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -118,16 +127,18 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
                 />
                 <span>{source}</span>
               </label>
-              <button
-                type="button"
-                className="source-trash"
-                aria-label={`${t('deleteSource')} ${source}`}
-                title={`${t('deleteSource')} ${source}`}
-                disabled={busy}
-                onClick={() => void remove(source)}
-              >
-                <TrashIcon />
-              </button>
+              {allowDelete && (
+                <button
+                  type="button"
+                  className="source-trash"
+                  aria-label={`${t('deleteSource')} ${source}`}
+                  title={`${t('deleteSource')} ${source}`}
+                  disabled={busy}
+                  onClick={() => void remove(source)}
+                >
+                  <TrashIcon />
+                </button>
+              )}
             </div>
           ))}
         </SourceDropdown>

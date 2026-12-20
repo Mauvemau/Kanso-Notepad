@@ -45,6 +45,7 @@ export function VocabularySort({
     oldest: 'sortOldest',
     updated: 'sortUpdated',
     reading: 'sortReading',
+    category: 'category',
   } as const;
   return (
     <div className="vocabulary-sort">

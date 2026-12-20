@@ -1,6 +1,88 @@
 import { useLocalization } from '../i18n/Localization';
 
 const labels = {
+  categoriesAndSources: ['Categories & Sources', 'Categorías y fuentes', 'Categorias e fontes'],
+  extras: ['Extras', 'Extras', 'Extras'],
+  category: ['Category', 'Categoría', 'Categoria'],
+  categories: ['Categories', 'Categorías', 'Categorias'],
+  noCategory: ['Without a category', 'Sin categoría', 'Sem categoria'],
+  categoryName: ['Category name', 'Nombre de categoría', 'Nome da categoria'],
+  createCategory: ['Create category', 'Crear categoría', 'Criar categoria'],
+  deleteCategory: ['Delete category', 'Eliminar categoría', 'Excluir categoria'],
+  categoryHint: [
+    'Each word can belong to one category.',
+    'Cada palabra puede pertenecer a una categoría.',
+    'Cada palavra pode pertencer a uma categoria.',
+  ],
+  deleteCategoryConfirm: [
+    'Delete “{category}”? It will be removed from {count} entries. Your vocabulary will be kept.',
+    '¿Eliminar «{category}»? Se quitará de {count} entradas. Tu vocabulario se conservará.',
+    'Excluir “{category}”? Ela será removida de {count} entradas. Seu vocabulário será mantido.',
+  ],
+  selectEntries: ['Select', 'Seleccionar', 'Selecionar'],
+  selectionHint: [
+    'Hold an entry to select it, or use Select. Keyboard: Shift + Space.',
+    'Mantén pulsada una entrada para seleccionarla, o usa Seleccionar. Teclado: Mayús + Espacio.',
+    'Mantenha uma entrada pressionada para selecioná-la, ou use Selecionar. Teclado: Shift + Espaço.',
+  ],
+  selectionMode: ['Selection mode', 'Modo de selección', 'Modo de seleção'],
+  selectedCount: ['{count} selected', '{count} seleccionadas', '{count} selecionadas'],
+  selectAllFiltered: ['Select all results', 'Seleccionar resultados', 'Selecionar resultados'],
+  exitSelection: ['Exit selection', 'Salir de selección', 'Sair da seleção'],
+  hiddenSelected: [
+    '{count} selected outside these results',
+    '{count} seleccionadas fuera de estos resultados',
+    '{count} selecionadas fora destes resultados',
+  ],
+  batchEdit: ['Batch edit', 'Editar selección', 'Editar seleção'],
+  batchDelete: ['Batch delete', 'Eliminar selección', 'Excluir seleção'],
+  batchDeleteConfirm: [
+    'Delete all {count} selected entries? This cannot be undone.',
+    '¿Eliminar las {count} entradas seleccionadas? Esta acción no se puede deshacer.',
+    'Excluir todas as {count} entradas selecionadas? Esta ação não pode ser desfeita.',
+  ],
+  batchHint: [
+    'Only shared values are shown below. Removing them affects every selected entry; additions are applied to all entries. Differing values are preserved.',
+    'Abajo solo se muestran valores compartidos. Al quitarlos, se eliminan de todas las entradas seleccionadas; lo que añadas se aplica a todas. Los valores distintos se conservan.',
+    'Abaixo são mostrados apenas valores compartilhados. Removê-los afeta todas as entradas selecionadas; adições são aplicadas a todas. Valores diferentes são preservados.',
+  ],
+  individualValues: [
+    'Differing values preserved',
+    'Valores distintos conservados',
+    'Valores diferentes preservados',
+  ],
+  batchCategory: [
+    'Set category for all selected entries',
+    'Asignar categoría a toda la selección',
+    'Definir categoria para toda a seleção',
+  ],
+  batchNotes: ['Edit shared notes', 'Editar notas compartidas', 'Editar notas compartilhadas'],
+  batchAppendNotes: [
+    'Append notes to each entry',
+    'Añadir notas a cada entrada',
+    'Adicionar notas a cada entrada',
+  ],
+  batchFormsHint: [
+    'Only conjugations shared by every entry can be removed. New forms can be added when all entries share the same word type and grammar group.',
+    'Solo puedes quitar conjugaciones compartidas por todas las entradas. Puedes añadir formas si todas tienen el mismo tipo y grupo gramatical.',
+    'Só podem ser removidas conjugações compartilhadas por todas as entradas. Novas formas podem ser adicionadas quando todas têm o mesmo tipo e grupo gramatical.',
+  ],
+  batchIndividualHint: [
+    'Written forms, word types, and grammar groups remain individual. Edit an entry directly to change them.',
+    'La escritura, el tipo y el grupo gramatical se mantienen individuales. Edita una entrada directamente para cambiarlos.',
+    'A escrita, o tipo e o grupo gramatical permanecem individuais. Edite uma entrada diretamente para alterá-los.',
+  ],
+  applySelected: ['Apply to selection', 'Aplicar a la selección', 'Aplicar à seleção'],
+  batchRequired: [
+    'Every entry must keep at least one meaning and one reading. Add a replacement before removing the last shared value.',
+    'Cada entrada debe conservar al menos un significado y una lectura. Añade un reemplazo antes de quitar el último valor compartido.',
+    'Cada entrada deve manter pelo menos um significado e uma leitura. Adicione um substituto antes de remover o último valor compartilhado.',
+  ],
+  batchChanged: [
+    'The selected data changed. Close and reopen batch edit to review the current values.',
+    'Los datos seleccionados cambiaron. Cierra y vuelve a abrir la edición para revisar los valores actuales.',
+    'Os dados selecionados mudaram. Feche e reabra a edição para conferir os valores atuais.',
+  ],
   kanjiInWord: ['Kanji in this word', 'Kanji de esta palabra', 'Kanji desta palavra'],
   kanjiReferenceUnavailable: [
     'No reference available',
@@ -45,9 +127,9 @@ const labels = {
     'Importar / exportar dicionário',
   ],
   dictionaryTransferHint: [
-    'Back up or move your vocabulary, readings, conjugations, sources, and notes using a .kwdi file.',
-    'Guarda una copia o transfiere tu vocabulario, lecturas, conjugaciones, fuentes y notas con un archivo .kwdi.',
-    'Faça uma cópia ou transfira seu vocabulário, leituras, conjugações, fontes e notas com um arquivo .kwdi.',
+    'Back up or move your vocabulary, readings, conjugations, sources, categories, and notes using a .kwdi file.',
+    'Guarda una copia o transfiere tu vocabulario, lecturas, conjugaciones, fuentes, categorías y notas con un archivo .kwdi.',
+    'Faça uma cópia ou transfira seu vocabulário, leituras, conjugações, fontes, categorias e notas com um arquivo .kwdi.',
   ],
   exportDictionary: ['Export dictionary', 'Exportar diccionario', 'Exportar dicionário'],
   exportDictionaryHint: [
@@ -57,9 +139,9 @@ const labels = {
   ],
   importDictionary: ['Import dictionary', 'Importar diccionario', 'Importar dicionário'],
   importDictionaryHint: [
-    'Choose a .kwdi file to preview it before importing. Import replaces your dictionary and sources; it does not merge them.',
-    'Elige un archivo .kwdi para revisarlo antes de importar. La importación reemplaza tu diccionario y sus fuentes; no los combina.',
-    'Escolha um arquivo .kwdi para conferir antes de importar. A importação substitui seu dicionário e suas fontes; não os combina.',
+    'Choose a .kwdi file to preview it before importing. Import replaces your dictionary, sources, and categories; it does not merge them.',
+    'Elige un archivo .kwdi para revisarlo antes de importar. La importación reemplaza tu diccionario, fuentes y categorías; no los combina.',
+    'Escolha um arquivo .kwdi para conferir antes de importar. A importação substitui seu dicionário, fontes e categorias; não os combina.',
   ],
   chooseDictionaryFile: ['Choose .kwdi file', 'Elegir archivo .kwdi', 'Escolher arquivo .kwdi'],
   dictionaryImportSummary: [
@@ -68,9 +150,9 @@ const labels = {
     '{entries} entradas de vocabulário · {sources} fontes',
   ],
   dictionaryOverwriteWarning: [
-    'Your current dictionary contains vocabulary entries. Importing will overwrite ALL current entries and sources with this file. Export a backup first if you want to keep them.',
-    'Tu diccionario actual contiene vocabulario. La importación sobrescribirá TODAS las entradas y fuentes actuales con las de este archivo. Exporta una copia primero si quieres conservarlas.',
-    'Seu dicionário atual contém vocabulário. A importação substituirá TODAS as entradas e fontes atuais pelas deste arquivo. Exporte uma cópia antes se quiser mantê-las.',
+    'Your current dictionary contains vocabulary entries. Importing will overwrite ALL current entries, sources, and categories with this file. Export a backup first if you want to keep them.',
+    'Tu diccionario actual contiene vocabulario. La importación sobrescribirá TODAS las entradas, fuentes y categorías actuales con las de este archivo. Exporta una copia primero si quieres conservarlas.',
+    'Seu dicionário atual contém vocabulário. A importação substituirá TODAS as entradas, fontes e categorias atuais pelas deste arquivo. Exporte uma cópia antes se quiser mantê-las.',
   ],
   replaceDictionary: ['Replace dictionary', 'Reemplazar diccionario', 'Substituir dicionário'],
   kwdiInvalid: [
@@ -265,20 +347,20 @@ const labels = {
   meanings: ['Meanings', 'Significados', 'Significados'],
   addTag: ['Add', 'Añadir', 'Adicionar'],
   meaningsHint: [
-    'Type a meaning and press Enter to add it. Use any language.',
-    'Escribe un significado y pulsa Enter para añadirlo. Usa el idioma que quieras.',
-    'Digite um significado e pressione Enter para adicioná-lo. Use qualquer idioma.',
+    'Press Enter to add a meaning, in any language.',
+    'Pulsa Enter para añadir un significado, en cualquier idioma.',
+    'Pressione Enter para adicionar um significado, em qualquer idioma.',
   ],
   readings: ['Word readings', 'Lecturas de la palabra', 'Leituras da palavra'],
   readingsHint: [
-    'Type a word reading and press Enter to add it.',
-    'Escribe una lectura de la palabra y pulsa Enter para añadirla.',
-    'Digite uma leitura da palavra e pressione Enter para adicioná-la.',
+    'Press Enter to add each reading.',
+    'Pulsa Enter para añadir cada lectura.',
+    'Pressione Enter para adicionar cada leitura.',
   ],
   singleHint: [
-    'For a single kanji, add the on’yomi and kun’yomi readings you know. Reference matches are categorized automatically.',
-    'Para un solo kanji, añade las lecturas on’yomi y kun’yomi que conozcas. Las coincidencias con la referencia se clasifican automáticamente.',
-    'Para um único kanji, adicione as leituras on’yomi e kun’yomi que conhece. As correspondências com a referência são classificadas automaticamente.',
+    'Add on’yomi and kun’yomi readings with Enter.',
+    'Añade lecturas on’yomi y kun’yomi con Enter.',
+    'Adicione leituras on’yomi e kun’yomi com Enter.',
   ],
   dictionaryForm: ['Dictionary form', 'Forma de diccionario', 'Forma de dicionário'],
   dictionaryReadings: [

@@ -2,6 +2,8 @@ import type { Mode } from '../models';
 import { DictionaryField } from './DictionaryField';
 import { useDictionaryText } from './text';
 import { ReadingText } from './ReadingColors';
+import { ToolbarIcon } from '../components/ToolbarIcon';
+import closeIcon from '../../assets/icons/material-symbols-rounded/close.svg';
 
 type Props = {
   id: string;
@@ -100,7 +102,7 @@ export function VocabularyTags({
                 requestAnimationFrame(() => document.getElementById(id)?.focus());
               }}
             >
-              ×
+              <ToolbarIcon src={closeIcon} />
             </button>
           </li>
         ))}

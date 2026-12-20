@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import type { Mode } from '../models';
 import { KanjiReference, type KanjiRequest } from './KanjiReference';
 import { VocabularyForm } from './VocabularyForm';
+import { BatchEditDialog } from './BatchEditDialog';
+import { applyBatchEdit, type BatchPatch } from './batchEditing';
 import { emptyDictionary, type DictionaryData, type Vocabulary } from './models';
 import { loadDictionary, saveDictionary } from './store';
 import { useDictionaryText } from './text';
@@ -26,6 +28,10 @@ import { DictionaryTransferDialog } from './DictionaryTransferDialog';
 import { encodeDictionaryFile, ImportConfirmationRequired } from './dictionaryFile';
 import { ToolbarIcon } from '../components/ToolbarIcon';
 import settingsIcon from '../../assets/icons/material-symbols-rounded/settings.svg';
+import selectAllIcon from '../../assets/icons/material-symbols-rounded/select_all.svg';
+import closeIcon from '../../assets/icons/material-symbols-rounded/close.svg';
+import editIcon from '../../assets/icons/material-symbols-rounded/edit.svg';
+import deleteIcon from '../../assets/icons/material-symbols-rounded/delete.svg';
 
 export default function MyDictionary() {
   return (
@@ -64,6 +70,44 @@ function DictionaryWorkspace() {
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<{ entry: Vocabulary | null } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const categories = data.categories ?? [];
+  const selectedEntries = data.entries.filter((entry) => checked.has(entry.id));
+  const endSelection = useCallback(() => {
+    setSelectionMode(false);
+    setChecked(new Set());
+    setBatchOpen(false);
+  }, []);
+  useEffect(() => {
+    if (!selectionMode || batchBusy) return;
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        document.querySelector('dialog[open], [popover]:popover-open')
+      )
+        return;
+      event.preventDefault();
+      endSelection();
+      if (document.activeElement?.closest('.dictionary-selection-bar'))
+        requestAnimationFrame(() =>
+          document.getElementById('dictionary-select-trigger')?.focus({ preventScroll: true }),
+        );
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [selectionMode, batchBusy, endSelection]);
+  useEffect(() => {
+    setChecked(
+      (previous) =>
+        new Set([...previous].filter((id) => data.entries.some((entry) => entry.id === id))),
+    );
+  }, [data.entries]);
   const [mode, setMode] = useState<Mode>('kana');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('kanso-theme');
@@ -157,6 +201,7 @@ function DictionaryWorkspace() {
     });
     if (needsConfirmation) throw new ImportConfirmationRequired();
     setSelected(null);
+    endSelection();
     setQuery('');
     setFilters(emptyFilters());
   };
@@ -165,14 +210,16 @@ function DictionaryWorkspace() {
       const sanitized = {
         ...entry,
         sources: entry.sources.filter((source) => previous.sources.includes(source)),
+        category: (previous.categories ?? []).includes(entry.category ?? '') ? entry.category : '',
       };
       return {
-        sources: previous.sources,
+        ...previous,
         entries: previous.entries.some((item) => item.id === entry.id)
           ? previous.entries.map((item) => (item.id === entry.id ? sanitized : item))
           : [sanitized, ...previous.entries],
       };
     });
+    endSelection();
     setSelected(entry.id);
   };
   const createSource = async (name: string): Promise<string> => {
@@ -195,6 +242,7 @@ function DictionaryWorkspace() {
     if (count && !window.confirm(t('deleteLinkedSource').replace('{count}', String(count))))
       return false;
     await persist((previous) => ({
+      ...previous,
       sources: previous.sources.filter((source) => source !== name),
       entries: previous.entries.map((entry) => ({
         ...entry,
@@ -206,6 +254,71 @@ function DictionaryWorkspace() {
       sources: previous.sources.filter((source) => source !== name),
     }));
     return true;
+  };
+  const createCategory = async (name: string) => {
+    const normalized = name.trim();
+    if (!normalized) throw new Error('Empty category');
+    const updated = await persist((previous) => ({
+      ...previous,
+      categories: (previous.categories ?? []).some(
+        (category) => category.toLocaleLowerCase() === normalized.toLocaleLowerCase(),
+      )
+        ? previous.categories
+        : [...(previous.categories ?? []), normalized],
+    }));
+    return updated.categories!.find(
+      (category) => category.toLocaleLowerCase() === normalized.toLocaleLowerCase(),
+    )!;
+  };
+  const deleteCategory = async (name: string) => {
+    const latest = await loadDictionary();
+    const count = latest.entries.filter((entry) => entry.category === name).length;
+    if (
+      !window.confirm(
+        t('deleteCategoryConfirm').replace('{category}', name).replace('{count}', String(count)),
+      )
+    )
+      return false;
+    await persist((previous) => ({
+      ...previous,
+      categories: (previous.categories ?? []).filter((category) => category !== name),
+      entries: previous.entries.map((entry) =>
+        entry.category === name ? { ...entry, category: '', updatedAt: Date.now() } : entry,
+      ),
+    }));
+    setFilters((previous) => ({
+      ...previous,
+      categories: previous.categories.filter((category) => category !== name),
+    }));
+    return true;
+  };
+  const saveBatch = async (patch: BatchPatch) => {
+    await persist((previous) => applyBatchEdit(previous, checked, patch, Date.now()));
+    endSelection();
+  };
+  const deleteBatch = async () => {
+    if (
+      batchBusy ||
+      selectedEntries.length < 1 ||
+      !window.confirm(
+        selectedEntries.length === 1
+          ? t('deleteConfirm')
+          : t('batchDeleteConfirm').replace('{count}', String(selectedEntries.length)),
+      )
+    )
+      return;
+    setBatchBusy(true);
+    try {
+      await persist((previous) => ({
+        ...previous,
+        entries: previous.entries.filter((entry) => !checked.has(entry.id)),
+      }));
+      endSelection();
+    } catch {
+      setError(t('saveError'));
+    } finally {
+      setBatchBusy(false);
+    }
   };
   const deleteEntry = async (entry: Vocabulary) => {
     if (!window.confirm(t('deleteConfirm'))) return;
@@ -271,17 +384,36 @@ function DictionaryWorkspace() {
       </header>
       <main className={kanjiOpen ? 'dictionary-workspace kanji-open' : 'dictionary-workspace'}>
         <div className="dictionary-main-column">
-          <section className="dictionary-library">
+          <section
+            className={selectionMode ? 'dictionary-library selection-mode' : 'dictionary-library'}
+          >
             <div className="dictionary-library-tools">
               <div className="dictionary-library-heading">
                 <div>
                   <h1>{t('vocabulary')}</h1>
                 </div>
+                {!selectionMode && data.entries.length > 0 && (
+                  <button
+                    type="button"
+                    className="dictionary-select-trigger"
+                    id="dictionary-select-trigger"
+                    title={t('selectionHint')}
+                    onClick={() => {
+                      setSelected(null);
+                      setSelectionMode(true);
+                    }}
+                  >
+                    {t('selectEntries')}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="dictionary-primary"
                   disabled={!ready}
-                  onClick={() => setEditor({ entry: null })}
+                  onClick={() => {
+                    endSelection();
+                    setEditor({ entry: null });
+                  }}
                 >
                   + {t('add')}
                 </button>
@@ -291,12 +423,97 @@ function DictionaryWorkspace() {
                 <VocabularySort value={sortOrder} onChange={setSortOrder} />
                 <VocabularyFilters
                   sources={data.sources}
+                  categories={categories}
                   value={filters}
                   onChange={setFilters}
                   readingStatus={reference.status}
                 />
               </div>
               <p className="dictionary-hint vocabulary-search-hint">{t('vocabularySearchHint')}</p>
+              {selectionMode && (
+                <div
+                  className="dictionary-selection-bar"
+                  role="region"
+                  aria-label={t('selectionMode')}
+                >
+                  <div className="dictionary-selection-controls">
+                    <strong role="status">
+                      {t('selectedCount').replace('{count}', String(selectedEntries.length))}
+                    </strong>
+                    <button
+                      type="button"
+                      disabled={batchBusy || !visible.length}
+                      onClick={() =>
+                        setChecked(
+                          (previous) => new Set([...previous, ...visible.map((entry) => entry.id)]),
+                        )
+                      }
+                    >
+                      <ToolbarIcon src={selectAllIcon} />
+                      {t('selectAllFiltered')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={batchBusy}
+                      onClick={() => {
+                        endSelection();
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById('dictionary-select-trigger')
+                            ?.focus({ preventScroll: true }),
+                        );
+                      }}
+                    >
+                      <ToolbarIcon src={closeIcon} />
+                      {t('exitSelection')}
+                    </button>
+                  </div>
+                  <div className="dictionary-batch-actions">
+                    <button
+                      type="button"
+                      className="dictionary-primary"
+                      disabled={batchBusy || !selectedEntries.length}
+                      onClick={() =>
+                        selectedEntries.length === 1
+                          ? setEditor({ entry: selectedEntries[0] })
+                          : setBatchOpen(true)
+                      }
+                    >
+                      <ToolbarIcon src={editIcon} />
+                      <span className="selection-action-label">
+                        <span aria-hidden="true">{t('batchEdit')}</span>
+                        <span>{t(selectedEntries.length === 1 ? 'edit' : 'batchEdit')}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="dictionary-danger"
+                      disabled={batchBusy || !selectedEntries.length}
+                      onClick={() => void deleteBatch()}
+                    >
+                      <ToolbarIcon src={deleteIcon} />
+                      <span className="selection-action-label">
+                        <span aria-hidden="true">{t('batchDelete')}</span>
+                        <span>{t(selectedEntries.length === 1 ? 'delete' : 'batchDelete')}</span>
+                      </span>
+                    </button>
+                  </div>
+                  {selectedEntries.some(
+                    (entry) => !visible.some((item) => item.id === entry.id),
+                  ) && (
+                    <span className="dictionary-hint">
+                      {t('hiddenSelected').replace(
+                        '{count}',
+                        String(
+                          selectedEntries.filter(
+                            (entry) => !visible.some((item) => item.id === entry.id),
+                          ).length,
+                        ),
+                      )}
+                    </span>
+                  )}
+                </div>
+              )}
               {waitingForReadings && (
                 <p role="status">
                   {t(reference.status === 'error' ? 'readingUnavailable' : 'readingLoading')}
@@ -324,6 +541,16 @@ function DictionaryWorkspace() {
                   items={visible}
                   selected={selected}
                   onSelect={setSelected}
+                  selectionMode={selectionMode}
+                  checked={checked}
+                  onToggleChecked={(id) => {
+                    setSelected(null);
+                    const next = new Set(checked);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    setChecked(next);
+                    setSelectionMode(next.size > 0);
+                  }}
                   onEdit={(entry) => setEditor({ entry })}
                   onDelete={(entry) => void deleteEntry(entry)}
                   onSelectKanji={(character) => {
@@ -384,6 +611,7 @@ function DictionaryWorkspace() {
             entries={data.entries}
             request={kanjiRequest}
             onSelectVocabulary={(id) => {
+              endSelection();
               setQuery('');
               setFilters(emptyFilters());
               setSelected(id);
@@ -440,6 +668,9 @@ function DictionaryWorkspace() {
           entry={editor.entry}
           entries={data.entries}
           sources={data.sources}
+          categories={categories}
+          onCreateCategory={createCategory}
+          onDeleteCategory={deleteCategory}
           initialSources={filters.sources}
           onCreateSource={createSource}
           onDeleteSource={deleteSource}
@@ -447,6 +678,17 @@ function DictionaryWorkspace() {
           setMode={setMode}
           onSave={saveEntry}
           onClose={() => setEditor(null)}
+        />
+      )}
+      {batchOpen && selectedEntries.length > 1 && (
+        <BatchEditDialog
+          entries={selectedEntries}
+          sources={data.sources}
+          categoryProps={{ categories, onCreate: createCategory, onDelete: deleteCategory }}
+          onCreateSource={createSource}
+          onDeleteSource={deleteSource}
+          onSave={saveBatch}
+          onClose={() => setBatchOpen(false)}
         />
       )}
     </div>

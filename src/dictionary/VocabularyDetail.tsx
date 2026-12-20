@@ -2,6 +2,9 @@ import type { Vocabulary } from './models';
 import { useState } from 'react';
 import { ToolbarIcon } from '../components/ToolbarIcon';
 import copyIcon from '../../assets/icons/material-symbols-rounded/content_copy.svg';
+import editIcon from '../../assets/icons/material-symbols-rounded/edit.svg';
+import deleteIcon from '../../assets/icons/material-symbols-rounded/delete.svg';
+import closeIcon from '../../assets/icons/material-symbols-rounded/close.svg';
 import { ReadingLegend, ReadingText, ReadingReferenceNote } from './ReadingColors';
 import { ConjugationTable } from './ConjugationTable';
 import { useDictionaryText } from './text';
@@ -55,15 +58,17 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose, onSelectKan
             {copyStatus}
           </span>
         </div>
-        <div className="dictionary-row">
-          <button type="button" onClick={onEdit}>
+        <div className="dictionary-row vocabulary-preview-actions">
+          <button type="button" className="dictionary-primary" onClick={onEdit}>
+            <ToolbarIcon src={editIcon} />
             {t('edit')}
           </button>
-          <button type="button" className="dictionary-delete" onClick={onDelete}>
+          <button type="button" className="dictionary-danger" onClick={onDelete}>
+            <ToolbarIcon src={deleteIcon} />
             {t('delete')}
           </button>
           <button type="button" onClick={onClose}>
-            <span aria-hidden="true">×</span> {t('close')}
+            <ToolbarIcon src={closeIcon} /> {t('close')}
           </button>
         </div>
       </header>
@@ -103,6 +108,14 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose, onSelectKan
         )}
         <ReadingLegend />
         <VocabularyKanji written={entry.written} onSelect={onSelectKanji} />
+        {entry.category && (
+          <section>
+            <h3>{t('category')}</h3>
+            <div className="vocabulary-detail-tags">
+              <span>{entry.category}</span>
+            </div>
+          </section>
+        )}
         {!!entry.sources.length && (
           <section>
             <h3>{t('sources')}</h3>

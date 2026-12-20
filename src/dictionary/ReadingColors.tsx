@@ -125,7 +125,9 @@ function ReadingRecognition({
       title={hint}
     >
       {children}
-      {!compact && <span className="reading-recognition">{t(label[status])}</span>}
+      {!compact && (status === 'unlisted' || status === 'error') && (
+        <span className="reading-recognition">{t(label[status])}</span>
+      )}
     </span>
   );
 }

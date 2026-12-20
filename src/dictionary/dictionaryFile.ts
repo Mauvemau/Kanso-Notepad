@@ -43,7 +43,7 @@ function conjugation(value: unknown): Conjugation {
     ...(value.category === undefined ? {} : { category: text(value.category) }),
   };
 }
-function vocabulary(value: unknown, sources: Set<string>): Vocabulary {
+function vocabulary(value: unknown, sources: Set<string>, categories: Set<string>): Vocabulary {
   if (
     !record(value) ||
     typeof value.kind !== 'string' ||
@@ -59,6 +59,8 @@ function vocabulary(value: unknown, sources: Set<string>): Vocabulary {
   if (new Set(forms.map((form) => form.id)).size !== forms.length) return invalid();
   const linked = list(value.sources);
   if (linked.some((source) => !sources.has(source))) return invalid();
+  const category = value.category === undefined ? undefined : text(value.category);
+  if (category && !categories.has(category)) return invalid();
   return {
     id: text(value.id, true),
     written: text(value.written, true),
@@ -68,6 +70,7 @@ function vocabulary(value: unknown, sources: Set<string>): Vocabulary {
     grammar,
     conjugations: forms,
     sources: linked,
+    ...(category === undefined ? {} : { category }),
     notes: text(value.notes),
     createdAt: timestamp(value.createdAt),
     updatedAt: timestamp(value.updatedAt),
@@ -77,9 +80,10 @@ function dictionary(value: unknown): DictionaryData {
   if (!record(value) || !Array.isArray(value.entries)) return invalid();
   const sources = list(value.sources);
   const sourceSet = new Set(sources);
-  const entries = value.entries.map((entry) => vocabulary(entry, sourceSet));
+  const categories = value.categories === undefined ? undefined : list(value.categories);
+  const entries = value.entries.map((entry) => vocabulary(entry, sourceSet, new Set(categories)));
   if (new Set(entries.map((entry) => entry.id)).size !== entries.length) return invalid();
-  return { entries, sources };
+  return { entries, sources, ...(categories === undefined ? {} : { categories }) };
 }
 
 /** Versioned UTF-8 JSON; only user data is exported, never the bundled reference dictionaries. */
@@ -87,7 +91,7 @@ export function encodeDictionaryFile(data: DictionaryData): string {
   return JSON.stringify(
     {
       format: 'kwdi',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       dictionary: dictionary(data),
     },
@@ -103,6 +107,6 @@ export function decodeDictionaryFile(content: string): DictionaryData {
     return invalid();
   }
   if (!record(file) || file.format !== 'kwdi') return invalid();
-  if (file.version !== 1) throw new DictionaryFileError('version');
+  if (file.version !== 1 && file.version !== 2) throw new DictionaryFileError('version');
   return dictionary(file.dictionary);
 }

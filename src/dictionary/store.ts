@@ -36,8 +36,14 @@ export async function saveDictionary(
       const request = store.get('library');
       let next: DictionaryData;
       request.onsuccess = () => {
-        next = update(request.result ?? emptyDictionary());
-        store.put(next, 'library');
+        try {
+          next = update(request.result ?? emptyDictionary());
+          store.put(next, 'library');
+        } catch (error) {
+          // Reject validation failures without reporting an uncaught IndexedDB handler error.
+          transaction.abort();
+          reject(error);
+        }
       };
       transaction.oncomplete = () => resolve(next);
       transaction.onabort = () => reject(transaction.error);

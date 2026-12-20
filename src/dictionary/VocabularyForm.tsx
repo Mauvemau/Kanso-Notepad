@@ -4,6 +4,7 @@ import { DictionaryField } from './DictionaryField';
 import { normalizeKana, type Conjugation, type Vocabulary, type WordKind } from './models';
 import { useDictionaryText } from './text';
 import { SourcePicker } from './SourcePicker';
+import { CategoryPicker } from './CategoryPicker';
 import { VocabularyTags, appendTag } from './VocabularyTags';
 import { ReadingLegend, ReadingReferenceNote } from './ReadingColors';
 import { ConjugationEditor } from './ConjugationEditor';
@@ -19,6 +20,9 @@ type Props = {
   entry: Vocabulary | null;
   entries: Vocabulary[];
   sources: string[];
+  categories: string[];
+  onCreateCategory: (name: string) => Promise<string>;
+  onDeleteCategory: (name: string) => Promise<boolean>;
   initialSources?: string[];
   onCreateSource: (name: string) => Promise<string>;
   onDeleteSource: (name: string) => Promise<boolean>;
@@ -32,6 +36,9 @@ export function VocabularyForm({
   entry,
   entries,
   sources,
+  categories,
+  onCreateCategory,
+  onDeleteCategory,
   initialSources = [],
   onCreateSource,
   onDeleteSource,
@@ -54,6 +61,7 @@ export function VocabularyForm({
   const [conjugations, setConjugations] = useState<Conjugation[]>(entry?.conjugations ?? []);
   const [selectedSources, setSelectedSources] = useState(entry?.sources ?? initialSources);
   const [notes, setNotes] = useState(entry?.notes ?? '');
+  const [category, setCategory] = useState(entry?.category ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -77,6 +85,7 @@ export function VocabularyForm({
     conjugations,
     selectedSources,
     notes,
+    category,
     mode,
   ]);
   const submit = async (event: FormEvent) => {
@@ -150,6 +159,7 @@ export function VocabularyForm({
                 reading: form.reading.trim(),
               })),
         sources: selectedSources,
+        category,
         notes: notes.trim(),
         createdAt: entry?.createdAt ?? Date.now(),
         updatedAt: Date.now(),
@@ -272,10 +282,9 @@ export function VocabularyForm({
                     written={written}
                     mode={mode}
                   />
-                  {/^\p{Script=Han}$/u.test(written.trim()) && (
-                    <p className="dictionary-hint">{t('singleHint')}</p>
-                  )}
-                  <p className="dictionary-hint">{t('readingsHint')}</p>
+                  <p className="dictionary-hint">
+                    {t(/^\p{Script=Han}$/u.test(written.trim()) ? 'singleHint' : 'readingsHint')}
+                  </p>
                 </div>
               )}
             </div>
@@ -296,24 +305,41 @@ export function VocabularyForm({
               />
             )}
             <ReadingLegend />
-            <section>
-              <h3>{t('sources')}</h3>
-              <p className="dictionary-hint">{t('sourceHint')}</p>
-              <SourcePicker
-                sources={sources}
-                selected={selectedSources}
-                onChange={setSelectedSources}
-                onCreate={onCreateSource}
-                onDelete={onDeleteSource}
-                mode={mode}
+            <details className="dictionary-form-section">
+              <summary>{t('categoriesAndSources')}</summary>
+              <section>
+                <h3>{t('category')}</h3>
+                <p className="dictionary-hint">{t('categoryHint')}</p>
+                <CategoryPicker
+                  categories={categories}
+                  value={category}
+                  onChange={setCategory}
+                  onCreate={onCreateCategory}
+                  onDelete={onDeleteCategory}
+                />
+              </section>
+              <section>
+                <h3>{t('sources')}</h3>
+                <p className="dictionary-hint">{t('sourceHint')}</p>
+                <SourcePicker
+                  sources={sources}
+                  selected={selectedSources}
+                  onChange={setSelectedSources}
+                  onCreate={onCreateSource}
+                  onDelete={onDeleteSource}
+                  mode={mode}
+                />
+              </section>
+            </details>
+            <details className="dictionary-form-section">
+              <summary>{t('extras')}</summary>
+              <label htmlFor="word-notes">{t('notes')}</label>
+              <textarea
+                id="word-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
               />
-            </section>
-            <label htmlFor="word-notes">{t('notes')}</label>
-            <textarea
-              id="word-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
+            </details>
             <ReadingReferenceNote />
           </fieldset>
         </div>

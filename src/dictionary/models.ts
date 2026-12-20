@@ -15,11 +15,12 @@ export type Vocabulary = {
   grammar: string;
   conjugations: Conjugation[];
   sources: string[];
+  category?: string;
   notes: string;
   createdAt: number;
   updatedAt: number;
 };
-export type DictionaryData = { entries: Vocabulary[]; sources: string[] };
+export type DictionaryData = { entries: Vocabulary[]; sources: string[]; categories?: string[] };
 export type KanjiEntry = {
   character: string;
   on: string[];
@@ -28,7 +29,7 @@ export type KanjiEntry = {
   meanings: string[];
   frequency: number;
 };
-export const emptyDictionary = (): DictionaryData => ({ entries: [], sources: [] });
+export const emptyDictionary = (): DictionaryData => ({ entries: [], sources: [], categories: [] });
 export const splitValues = (value: string) => [
   ...new Set(
     value

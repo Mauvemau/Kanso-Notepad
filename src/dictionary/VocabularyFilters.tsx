@@ -12,6 +12,7 @@ import { WordTypeFilters } from './WordTypeFilters';
 
 type Props = {
   sources: string[];
+  categories: string[];
   value: VocabularyFiltersValue;
   onChange: (value: VocabularyFiltersValue) => void;
   readingStatus: 'loading' | 'ready' | 'error';
@@ -27,7 +28,7 @@ const readingLabels = {
 const toggle = <T,>(values: T[], value: T) =>
   values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 
-export function VocabularyFilters({ sources, value, onChange, readingStatus }: Props) {
+export function VocabularyFilters({ sources, categories, value, onChange, readingStatus }: Props) {
   const t = useDictionaryText();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -130,6 +131,36 @@ export function VocabularyFilters({ sources, value, onChange, readingStatus }: P
           </header>
           <p className="dictionary-hint">{t('filterHelp')}</p>
           <div className="vocabulary-filter-groups">
+            <details className="category-filter-group">
+              <summary>
+                {t('categories')}
+                {value.categories.length || value.withoutCategory
+                  ? ` · ${value.categories.length + Number(value.withoutCategory)}`
+                  : ''}
+              </summary>
+              <div className="vocabulary-filter-source-list">
+                {categories.map((category) => (
+                  <label key={category}>
+                    <input
+                      type="checkbox"
+                      checked={value.categories.includes(category)}
+                      onChange={() =>
+                        onChange({ ...value, categories: toggle(value.categories, category) })
+                      }
+                    />
+                    <span>{category}</span>
+                  </label>
+                ))}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={value.withoutCategory}
+                    onChange={(e) => onChange({ ...value, withoutCategory: e.target.checked })}
+                  />
+                  <span>{t('noCategory')}</span>
+                </label>
+              </div>
+            </details>
             <fieldset>
               <legend>{t('sources')}</legend>
               <div className="vocabulary-filter-source-list">

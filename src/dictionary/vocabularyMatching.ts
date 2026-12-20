@@ -6,6 +6,8 @@ export type ReadingFilter = 'on' | 'kun' | 'whole' | 'mixed' | 'unknown' | 'kana
 export type VocabularyFiltersValue = {
   sources: string[];
   withoutSource: boolean;
+  categories: string[];
+  withoutCategory: boolean;
   kinds: WordKind[];
   subtypes: Record<GrammarKind, string[]>;
   readings: ReadingFilter[];
@@ -13,6 +15,8 @@ export type VocabularyFiltersValue = {
 export const emptyFilters = (): VocabularyFiltersValue => ({
   sources: [],
   withoutSource: false,
+  categories: [],
+  withoutCategory: false,
   kinds: [],
   subtypes: { verb: [], adjective: [] },
   readings: [],
@@ -20,6 +24,8 @@ export const emptyFilters = (): VocabularyFiltersValue => ({
 export const filterCount = (value: VocabularyFiltersValue) =>
   value.sources.length +
   Number(value.withoutSource) +
+  value.categories.length +
+  Number(value.withoutCategory) +
   value.kinds.length +
   value.subtypes.verb.length +
   value.subtypes.adjective.length +
@@ -92,6 +98,14 @@ export function matchesVocabularyFilters(
   filters: VocabularyFiltersValue,
   readingTypes?: ReadonlySet<ReadingFilter>,
 ): boolean {
+  if (
+    (filters.categories.length || filters.withoutCategory) &&
+    !(
+      filters.categories.includes(entry.category ?? '') ||
+      (filters.withoutCategory && !entry.category)
+    )
+  )
+    return false;
   if (
     (filters.sources.length || filters.withoutSource) &&
     !(

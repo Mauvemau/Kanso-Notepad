@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Vocabulary } from './models';
 import { ReadingText } from './ReadingColors';
 import { VocabularyDetail } from './VocabularyDetail';
+import { SelectableVocabularyCard } from './SelectableVocabularyCard';
 import { useDictionaryText } from './text';
 
 type Props = {
@@ -11,6 +12,9 @@ type Props = {
   onEdit: (entry: Vocabulary) => void;
   onDelete: (entry: Vocabulary) => void;
   onSelectKanji: (character: string) => void;
+  selectionMode: boolean;
+  checked: ReadonlySet<string>;
+  onToggleChecked: (id: string) => void;
 };
 
 /** Pin the selected card row above an independently scrolling inline preview. */
@@ -21,6 +25,9 @@ export function VocabularyBrowser({
   onEdit,
   onDelete,
   onSelectKanji,
+  selectionMode,
+  checked,
+  onToggleChecked,
 }: Props) {
   const t = useDictionaryText();
   const viewport = useRef<HTMLDivElement>(null);
@@ -127,13 +134,15 @@ export function VocabularyBrowser({
               inert={!!active && index !== activeRow}
             >
               {row.map((entry) => (
-                <button
-                  type="button"
-                  className={selected === entry.id ? 'vocabulary-card selected' : 'vocabulary-card'}
+                <SelectableVocabularyCard
                   key={entry.id}
-                  id={`vocabulary-card-${entry.id}`}
-                  aria-expanded={selected === entry.id}
-                  onClick={() => (selected === entry.id ? deselect() : onSelect(entry.id))}
+                  id={entry.id}
+                  expanded={selected === entry.id}
+                  selectionMode={selectionMode}
+                  checked={checked.has(entry.id)}
+                  onToggle={() => onToggleChecked(entry.id)}
+                  onOpen={() => (selected === entry.id ? deselect() : onSelect(entry.id))}
+                  title={t('selectionHint')}
                 >
                   <span className="vocabulary-card-top">
                     <strong lang="ja">{entry.written}</strong>
@@ -149,7 +158,8 @@ export function VocabularyBrowser({
                   </span>
                   <span className="vocabulary-meanings">{entry.meanings.join(' / ')}</span>
                   <span className="vocabulary-sources">{entry.sources.join(' · ')}</span>
-                </button>
+                  {entry.category && <span className="vocabulary-category">{entry.category}</span>}
+                </SelectableVocabularyCard>
               ))}
             </div>
             {active && index === activeRow && (
