@@ -1,4 +1,22 @@
 /** Small interface controls share Material Symbols' rounded proportions. */
+export function SortIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4" />
+    </svg>
+  );
+}
+
 export function TrashIcon() {
   return (
     <svg

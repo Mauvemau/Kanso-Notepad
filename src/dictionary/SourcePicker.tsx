@@ -21,6 +21,9 @@ export function SourcePicker({ sources, selected, onChange, onCreate, onDelete, 
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    setError('');
+  }, [name, selected, sources]);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeDropdown = useCallback(() => setOpen(false), []);

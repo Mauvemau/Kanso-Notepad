@@ -10,10 +10,18 @@ type Props = {
   onSelect: (id: string | null) => void;
   onEdit: (entry: Vocabulary) => void;
   onDelete: (entry: Vocabulary) => void;
+  onSelectKanji: (character: string) => void;
 };
 
 /** Pin the selected card row above an independently scrolling inline preview. */
-export function VocabularyBrowser({ items, selected, onSelect, onEdit, onDelete }: Props) {
+export function VocabularyBrowser({
+  items,
+  selected,
+  onSelect,
+  onEdit,
+  onDelete,
+  onSelectKanji,
+}: Props) {
   const t = useDictionaryText();
   const viewport = useRef<HTMLDivElement>(null);
   const rowsElement = useRef<HTMLDivElement>(null);
@@ -151,6 +159,7 @@ export function VocabularyBrowser({ items, selected, onSelect, onEdit, onDelete 
                 onEdit={() => onEdit(active)}
                 onDelete={() => onDelete(active)}
                 onClose={deselect}
+                onSelectKanji={onSelectKanji}
               />
             )}
           </Fragment>

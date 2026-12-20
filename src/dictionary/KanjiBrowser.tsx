@@ -8,10 +8,19 @@ type Props = {
   usedCharacters: Set<string>;
   words: Vocabulary[];
   onSelectVocabulary: (id: string) => void;
+  initialCharacter?: string | null;
+  onInitialHandled?: () => void;
 };
 
 /** Freeze the character list at the selected row, with a separately scrollable preview. */
-export function KanjiBrowser({ items, usedCharacters, words, onSelectVocabulary }: Props) {
+export function KanjiBrowser({
+  items,
+  usedCharacters,
+  words,
+  onSelectVocabulary,
+  initialCharacter,
+  onInitialHandled,
+}: Props) {
   const t = useDictionaryText();
   const viewport = useRef<HTMLDivElement>(null);
   const rowsElement = useRef<HTMLDivElement>(null);
@@ -19,6 +28,19 @@ export function KanjiBrowser({ items, usedCharacters, words, onSelectVocabulary 
   const [columns, setColumns] = useState(1);
   const [height, setHeight] = useState(0);
   const [active, setActive] = useState<KanjiEntry | null>(null);
+  useEffect(() => {
+    if (!initialCharacter) return;
+    const entry = items.find((item) => item.character === initialCharacter);
+    if (!entry) return;
+    setActive(entry);
+    onInitialHandled?.();
+    requestAnimationFrame(() => {
+      const button = [
+        ...(viewport.current?.querySelectorAll<HTMLButtonElement>('[data-kanji]') ?? []),
+      ].find((button) => button.dataset.kanji === entry.character);
+      button?.focus({ preventScroll: true });
+    });
+  }, [initialCharacter, items, onInitialHandled]);
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;

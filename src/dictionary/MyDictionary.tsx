@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import type { Mode } from '../models';
-import { KanjiReference } from './KanjiReference';
+import { KanjiReference, type KanjiRequest } from './KanjiReference';
 import { VocabularyForm } from './VocabularyForm';
 import { emptyDictionary, type DictionaryData, type Vocabulary } from './models';
 import { loadDictionary, saveDictionary } from './store';
@@ -10,6 +10,8 @@ import icon from '../../assets/kanso-mark.svg';
 import { KansoToolNavigation } from '../components/KansoToolNavigation';
 import { VocabularyFilters } from './VocabularyFilters';
 import { VocabularySearch } from './VocabularySearch';
+import { VocabularySort } from './DictionarySortControl';
+import { readSortOrder, sortVocabulary, SORT_STORAGE_KEY } from './vocabularySort';
 import {
   emptyFilters,
   matchesVocabularyText,
@@ -40,9 +42,24 @@ function DictionaryWorkspace() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState(() => {
+    try {
+      return readSortOrder(localStorage);
+    } catch {
+      return 'newest' as const;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, sortOrder);
+    } catch {
+      /* Sorting remains available. */
+    }
+  }, [sortOrder]);
   const [filters, setFilters] = useState(emptyFilters);
   const reference = useReadingReference();
   const [kanjiOpen, setKanjiOpen] = useState(false);
+  const [kanjiRequest, setKanjiRequest] = useState<KanjiRequest | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<{ entry: Vocabulary | null } | null>(null);
@@ -209,10 +226,17 @@ function DictionaryWorkspace() {
         : new Map(),
     [data.entries, reference],
   );
-  const visible = data.entries.filter(
-    (entry) =>
-      matchesVocabularyText(entry, query) &&
-      matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
+  const visible = useMemo(
+    () =>
+      sortVocabulary(
+        data.entries.filter(
+          (entry) =>
+            matchesVocabularyText(entry, query) &&
+            matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
+        ),
+        sortOrder,
+      ),
+    [data.entries, query, filters, readingTypes, sortOrder],
   );
   const waitingForReadings = filters.readings.length > 0 && reference.status !== 'ready';
 
@@ -264,6 +288,7 @@ function DictionaryWorkspace() {
               </div>
               <div className="dictionary-search-tools">
                 <VocabularySearch value={query} onChange={setQuery} />
+                <VocabularySort value={sortOrder} onChange={setSortOrder} />
                 <VocabularyFilters
                   sources={data.sources}
                   value={filters}
@@ -301,6 +326,13 @@ function DictionaryWorkspace() {
                   onSelect={setSelected}
                   onEdit={(entry) => setEditor({ entry })}
                   onDelete={(entry) => void deleteEntry(entry)}
+                  onSelectKanji={(character) => {
+                    setKanjiRequest((previous) => ({
+                      character,
+                      revision: (previous?.revision ?? 0) + 1,
+                    }));
+                    setKanjiOpen(true);
+                  }}
                 />
               ) : (
                 <div className="dictionary-results-scroll">
@@ -350,6 +382,7 @@ function DictionaryWorkspace() {
               );
             }}
             entries={data.entries}
+            request={kanjiRequest}
             onSelectVocabulary={(id) => {
               setQuery('');
               setFilters(emptyFilters());

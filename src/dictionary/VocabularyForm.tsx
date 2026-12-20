@@ -63,6 +63,22 @@ export function VocabularyForm({
   useEffect(() => {
     setSelectedSources((selected) => selected.filter((source) => sources.includes(source)));
   }, [sources]);
+  useEffect(() => {
+    setError('');
+  }, [
+    written,
+    meanings,
+    readings,
+    meaningDraft,
+    readingDraft,
+    conjugationDraft,
+    kind,
+    grammar,
+    conjugations,
+    selectedSources,
+    notes,
+    mode,
+  ]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving.current) return;

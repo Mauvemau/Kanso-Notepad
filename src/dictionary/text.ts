@@ -1,6 +1,22 @@
 import { useLocalization } from '../i18n/Localization';
 
 const labels = {
+  kanjiInWord: ['Kanji in this word', 'Kanji de esta palabra', 'Kanji desta palavra'],
+  kanjiReferenceUnavailable: [
+    'No reference available',
+    'Referencia no disponible',
+    'Referência indisponível',
+  ],
+  sort: ['Sort', 'Ordenar', 'Ordenar'],
+  sortNewest: ['Newest added', 'Más recientes', 'Mais recentes'],
+  sortOldest: ['Oldest added', 'Más antiguos', 'Mais antigos'],
+  sortUpdated: ['Recently edited', 'Última edición', 'Última edição'],
+  sortReading: ['Reading (あ → ん)', 'Lectura (あ → ん)', 'Leitura (あ → ん)'],
+  sortHint: [
+    'Reading order uses the first saved reading.',
+    'El orden por lectura usa la primera lectura guardada.',
+    'A ordem por leitura usa a primeira leitura salva.',
+  ],
   vocabulary: ['Vocabulary', 'Vocabulario', 'Vocabulário'],
   sources: ['Sources', 'Fuentes', 'Fontes'],
   filter: ['Filter', 'Filtrar', 'Filtrar'],

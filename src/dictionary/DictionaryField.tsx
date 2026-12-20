@@ -4,6 +4,8 @@ import type { Mode } from '../models';
 import { convertKana } from './converter';
 import type { CandidatePath } from '../kanjiSuggestions';
 import { useDictionaryText } from './text';
+import { readInputBindings } from '../inputBindings';
+import { isDictionaryAcceptanceKey } from './dictionaryInput';
 
 type Props = {
   id?: string;
@@ -31,6 +33,7 @@ export function DictionaryField({
 }: Props) {
   const t = useDictionaryText();
   const element = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  const composing = useRef(false);
   const [caret, setCaret] = useState(0);
   const [focused, setFocused] = useState(false);
   const [selected, setSelected] = useState(0);
@@ -94,7 +97,15 @@ export function DictionaryField({
   }, [selected]);
 
   return (
-    <div className="dictionary-field">
+    <div
+      className="dictionary-field"
+      onCompositionStartCapture={() => {
+        composing.current = true;
+      }}
+      onCompositionEndCapture={() => {
+        composing.current = false;
+      }}
+    >
       <KanaField
         id={id}
         value={value}
@@ -113,10 +124,31 @@ export function DictionaryField({
         onBlur={() => setFocused(false)}
         onSelectionChange={() => setCaret(element.current?.selectionStart ?? 0)}
         onKeyDown={(event) => {
-          if (!result || event.nativeEvent.isComposing) return;
-          if (event.key === 'Tab') {
+          if (
+            !result ||
+            result.text !== value ||
+            !focused ||
+            mode !== 'kana' ||
+            !conversions ||
+            composing.current ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229 ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            event.shiftKey
+          )
+            return;
+          if (
+            isDictionaryAcceptanceKey(
+              event.nativeEvent,
+              readInputBindings(localStorage).acceptSuggestion,
+            )
+          ) {
             event.preventDefault();
+            event.stopPropagation();
             accept(selected);
+            return;
           }
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();

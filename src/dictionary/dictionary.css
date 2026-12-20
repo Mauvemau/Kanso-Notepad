@@ -141,9 +141,77 @@ html[data-app='mydictionary'] body {
 }
 .dictionary-search-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 10px;
   margin-bottom: 0;
+}
+.vocabulary-sort {
+  flex: none;
+}
+.vocabulary-sort > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+}
+.vocabulary-sort-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  background: var(--prompt-surface);
+  color: var(--prompt-text);
+  border: 1px solid var(--prompt-border);
+  border-radius: 9px;
+  box-shadow: 0 10px 24px #0002;
+  user-select: none;
+}
+.vocabulary-sort-menu:popover-open {
+  display: grid;
+  gap: 3px;
+}
+.vocabulary-sort-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+}
+.vocabulary-sort-menu > button[aria-checked='true'] {
+  background: var(--prompt-card);
+}
+.vocabulary-sort-menu svg {
+  flex: none;
+}
+.dictionary-related-entries > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.dictionary-related-entries > summary > span {
+  font-weight: 400;
+  color: var(--prompt-muted);
+  margin-left: 6px;
+}
+.vocabulary-kanji {
+  margin-top: 18px;
+}
+.vocabulary-kanji-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+.vocabulary-kanji-links button {
+  min-width: 42px;
+  min-height: 42px;
+  font-size: 24px;
 }
 .dictionary-filter {
   flex: none;

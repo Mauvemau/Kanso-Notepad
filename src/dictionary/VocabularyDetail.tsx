@@ -5,10 +5,17 @@ import copyIcon from '../../assets/icons/material-symbols-rounded/content_copy.s
 import { ReadingLegend, ReadingText, ReadingReferenceNote } from './ReadingColors';
 import { ConjugationTable } from './ConjugationTable';
 import { useDictionaryText } from './text';
+import { VocabularyKanji } from './VocabularyKanji';
 
-type Props = { entry: Vocabulary; onEdit: () => void; onDelete: () => void; onClose: () => void };
+type Props = {
+  entry: Vocabulary;
+  onEdit: () => void;
+  onDelete: () => void;
+  onClose: () => void;
+  onSelectKanji: (character: string) => void;
+};
 
-export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
+export function VocabularyDetail({ entry, onEdit, onDelete, onClose, onSelectKanji }: Props) {
   const t = useDictionaryText();
   const [copyStatus, setCopyStatus] = useState('');
   return (
@@ -95,6 +102,7 @@ export function VocabularyDetail({ entry, onEdit, onDelete, onClose }: Props) {
           </section>
         )}
         <ReadingLegend />
+        <VocabularyKanji written={entry.written} onSelect={onSelectKanji} />
         {!!entry.sources.length && (
           <section>
             <h3>{t('sources')}</h3>

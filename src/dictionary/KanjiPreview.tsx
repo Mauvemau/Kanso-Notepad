@@ -62,8 +62,10 @@ export function KanjiPreview({ entry, words, onClose, onSelectVocabulary }: Prop
         ))}
       </dl>
       <span role="status">{copyStatus}</span>
-      <section className="kanji-related-words">
-        <h3>{t('wordsUsingKanji')}</h3>
+      <details key={entry.character} className="kanji-related-words dictionary-related-entries">
+        <summary>
+          {t('wordsUsingKanji')} <span>{words.length}</span>
+        </summary>
         {words.length ? (
           words.map((word) => (
             <button key={word.id} type="button" onClick={() => onSelectVocabulary(word.id)}>
@@ -75,7 +77,7 @@ export function KanjiPreview({ entry, words, onClose, onSelectVocabulary }: Prop
         ) : (
           <p className="dictionary-muted">{t('noWordsUsingKanji')}</p>
         )}
-      </section>
+      </details>
     </section>
   );
 }

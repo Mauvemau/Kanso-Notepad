@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Mode } from '../models';
 import type { Conjugation, WordKind } from './models';
 import { DictionaryField } from './DictionaryField';
@@ -38,6 +38,9 @@ export function ConjugationEditor({
   const t = useDictionaryText();
   const [error, setError] = useState('');
   const [showWritten, setShowWritten] = useState(false);
+  useEffect(() => {
+    setError('');
+  }, [draft, readings, forms]);
   const add = () => {
     try {
       const next = applyConjugationDraft(readings, forms, draft, () => crypto.randomUUID());

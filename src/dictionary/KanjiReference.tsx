@@ -10,6 +10,7 @@ import { useLocalization } from '../i18n/Localization';
 import { loadKanjiReference, type KanjiReferenceData } from './referenceData';
 
 const PAGE_SIZE = 120;
+export type KanjiRequest = { character: string; revision: number };
 
 type Reference = KanjiReferenceData;
 
@@ -18,9 +19,10 @@ type Props = {
   onToggle: () => void;
   entries: Vocabulary[];
   onSelectVocabulary: (id: string) => void;
+  request?: KanjiRequest | null;
 };
 
-export function KanjiReference({ open, onToggle, entries, onSelectVocabulary }: Props) {
+export function KanjiReference({ open, onToggle, entries, onSelectVocabulary, request }: Props) {
   const t = useDictionaryText();
   const { t: translate } = useLocalization();
   const [data, setData] = useState<Reference | null>(null);
@@ -29,6 +31,13 @@ export function KanjiReference({ open, onToggle, entries, onSelectVocabulary }: 
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<Mode>('system');
   const [page, setPage] = useState(1);
+  const [pendingCharacter, setPendingCharacter] = useState<string | null>(null);
+  useEffect(() => {
+    if (!request) return;
+    setQuery(request.character);
+    setPage(1);
+    setPendingCharacter(request.character);
+  }, [request]);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (open) closeButton.current?.focus({ preventScroll: true });
@@ -148,6 +157,8 @@ export function KanjiReference({ open, onToggle, entries, onSelectVocabulary }: 
             usedCharacters={usedCharacters}
             words={entries}
             onSelectVocabulary={onSelectVocabulary}
+            initialCharacter={pendingCharacter}
+            onInitialHandled={() => setPendingCharacter(null)}
           />
         )}
         {data && !matches.length && <p>{t('noResults')}</p>}
