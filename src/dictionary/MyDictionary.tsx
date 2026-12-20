@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import type { Mode } from '../models';
 import { KanjiReference, type KanjiRequest } from './KanjiReference';
@@ -16,10 +16,11 @@ import { VocabularySort } from './DictionarySortControl';
 import { readSortOrder, sortVocabulary, SORT_STORAGE_KEY } from './vocabularySort';
 import {
   emptyFilters,
-  matchesVocabularyText,
+  matchesVocabularyTerms,
+  vocabularySearchTerms,
   matchesVocabularyFilters,
-  vocabularyReadingTypes,
 } from './vocabularyMatching';
+import { useVocabularyReadingTypes } from './useVocabularyReadingTypes';
 import './dictionary.css';
 import './dictionaryWorkspace.css';
 import { ReadingReferenceProvider, useReadingReference } from './ReadingColors';
@@ -48,6 +49,7 @@ function DictionaryWorkspace() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [sortOrder, setSortOrder] = useState(() => {
     try {
       return readSortOrder(localStorage);
@@ -75,7 +77,11 @@ function DictionaryWorkspace() {
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const categories = data.categories ?? [];
-  const selectedEntries = data.entries.filter((entry) => checked.has(entry.id));
+  const selectedEntries = useMemo(
+    () => data.entries.filter((entry) => checked.has(entry.id)),
+    [data.entries, checked],
+  );
+  const entryIds = useMemo(() => new Set(data.entries.map((entry) => entry.id)), [data.entries]);
   const endSelection = useCallback(() => {
     setSelectionMode(false);
     setChecked(new Set());
@@ -103,11 +109,8 @@ function DictionaryWorkspace() {
     return () => window.removeEventListener('keydown', escape);
   }, [selectionMode, batchBusy, endSelection]);
   useEffect(() => {
-    setChecked(
-      (previous) =>
-        new Set([...previous].filter((id) => data.entries.some((entry) => entry.id === id))),
-    );
-  }, [data.entries]);
+    setChecked((previous) => new Set([...previous].filter((id) => entryIds.has(id))));
+  }, [entryIds]);
   const [mode, setMode] = useState<Mode>('kana');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('kanso-theme');
@@ -332,26 +335,30 @@ function DictionaryWorkspace() {
       setError(t('saveError'));
     }
   };
-  const readingTypes = useMemo(
-    () =>
-      reference.status === 'ready'
-        ? new Map(data.entries.map((entry) => [entry.id, vocabularyReadingTypes(entry, reference)]))
-        : new Map(),
-    [data.entries, reference],
+  const needsReadingTypes = filters.readings.length > 0;
+  const { types: readingTypes, ready: readingTypesReady } = useVocabularyReadingTypes(
+    data.entries,
+    reference,
+    needsReadingTypes && reference.status === 'ready',
   );
+  const sorted = useMemo(() => sortVocabulary(data.entries, sortOrder), [data.entries, sortOrder]);
+  const searchTerms = useMemo(() => vocabularySearchTerms(deferredQuery), [deferredQuery]);
   const visible = useMemo(
     () =>
-      sortVocabulary(
-        data.entries.filter(
-          (entry) =>
-            matchesVocabularyText(entry, query) &&
-            matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
-        ),
-        sortOrder,
+      sorted.filter(
+        (entry) =>
+          matchesVocabularyTerms(entry, searchTerms) &&
+          matchesVocabularyFilters(entry, filters, readingTypes.get(entry.id)),
       ),
-    [data.entries, query, filters, readingTypes, sortOrder],
+    [sorted, searchTerms, filters, readingTypes],
   );
-  const waitingForReadings = filters.readings.length > 0 && reference.status !== 'ready';
+  const visibleIds = useMemo(() => new Set(visible.map((entry) => entry.id)), [visible]);
+  const hiddenSelectedCount = selectedEntries.reduce(
+    (count, entry) => count + Number(!visibleIds.has(entry.id)),
+    0,
+  );
+  const waitingForReadings =
+    needsReadingTypes && (reference.status !== 'ready' || !readingTypesReady);
 
   return (
     <div className="dictionary-app">
@@ -442,7 +449,12 @@ function DictionaryWorkspace() {
                     </strong>
                     <button
                       type="button"
-                      disabled={batchBusy || !visible.length}
+                      disabled={
+                        batchBusy ||
+                        !visible.length ||
+                        query !== deferredQuery ||
+                        waitingForReadings
+                      }
                       onClick={() =>
                         setChecked(
                           (previous) => new Set([...previous, ...visible.map((entry) => entry.id)]),
@@ -498,18 +510,9 @@ function DictionaryWorkspace() {
                       </span>
                     </button>
                   </div>
-                  {selectedEntries.some(
-                    (entry) => !visible.some((item) => item.id === entry.id),
-                  ) && (
+                  {hiddenSelectedCount > 0 && (
                     <span className="dictionary-hint">
-                      {t('hiddenSelected').replace(
-                        '{count}',
-                        String(
-                          selectedEntries.filter(
-                            (entry) => !visible.some((item) => item.id === entry.id),
-                          ).length,
-                        ),
-                      )}
+                      {t('hiddenSelected').replace('{count}', String(hiddenSelectedCount))}
                     </span>
                   )}
                 </div>
@@ -535,9 +538,14 @@ function DictionaryWorkspace() {
                 </p>
               )}
             </div>
-            <div className="dictionary-results">
+            <div
+              className="dictionary-results"
+              aria-busy={query !== deferredQuery || waitingForReadings}
+            >
               {ready && data.entries.length > 0 ? (
                 <VocabularyBrowser
+                  byCategory={sortOrder === 'category'}
+                  viewKey={JSON.stringify([sortOrder, deferredQuery, filters])}
                   items={visible}
                   selected={selected}
                   onSelect={setSelected}
@@ -665,6 +673,7 @@ function DictionaryWorkspace() {
       )}
       {editor && (
         <VocabularyForm
+          key={editor.entry?.id ?? 'new'}
           entry={editor.entry}
           entries={data.entries}
           sources={data.sources}
@@ -677,6 +686,7 @@ function DictionaryWorkspace() {
           mode={mode}
           setMode={setMode}
           onSave={saveEntry}
+          onEditExisting={(entry) => setEditor({ entry })}
           onClose={() => setEditor(null)}
         />
       )}

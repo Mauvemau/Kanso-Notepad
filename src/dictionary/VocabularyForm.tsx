@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Mode } from '../models';
 import { DictionaryField } from './DictionaryField';
 import { normalizeKana, type Conjugation, type Vocabulary, type WordKind } from './models';
@@ -15,6 +15,9 @@ import {
 } from './conjugationDraft';
 import { useLocalization } from '../i18n/Localization';
 import { grammarOptions as wordGrammarOptions } from './wordGrammar';
+import { findWrittenMatches } from './vocabularyMatching';
+import { ToolbarIcon } from '../components/ToolbarIcon';
+import editIcon from '../../assets/icons/material-symbols-rounded/edit.svg';
 
 type Props = {
   entry: Vocabulary | null;
@@ -30,6 +33,7 @@ type Props = {
   setMode: (mode: Mode) => void;
   onClose: () => void;
   onSave: (entry: Vocabulary) => Promise<void>;
+  onEditExisting: (entry: Vocabulary) => void;
 };
 
 export function VocabularyForm({
@@ -46,6 +50,7 @@ export function VocabularyForm({
   setMode,
   onClose,
   onSave,
+  onEditExisting,
 }: Props) {
   const t = useDictionaryText();
   const { t: translate } = useLocalization();
@@ -65,6 +70,10 @@ export function VocabularyForm({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
+  const existingMatches = useMemo(
+    () => findWrittenMatches(entries, written, entry?.id),
+    [entries, written, entry?.id],
+  );
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -119,13 +128,10 @@ export function VocabularyForm({
       setError(t(kind === 'word' ? 'required' : 'requiredInflected'));
       return;
     }
-    const duplicate = entries.some(
-      (other) =>
-        other.id !== entry?.id &&
-        other.written.normalize('NFKC') === written.trim().normalize('NFKC') &&
-        other.readings.some((reading) =>
-          nextReadings.some((next) => normalizeKana(next) === normalizeKana(reading)),
-        ),
+    const duplicate = existingMatches.some((other) =>
+      other.readings.some((reading) =>
+        nextReadings.some((next) => normalizeKana(next) === normalizeKana(reading)),
+      ),
     );
     if (duplicate) {
       setError(t('duplicate'));
@@ -250,6 +256,34 @@ export function VocabularyForm({
               mode={mode}
               autoFocus
             />
+            {!!existingMatches.length && (
+              <aside className="vocabulary-existing-notice" aria-label={t('existingWrittenTitle')}>
+                <div role="status">
+                  <strong>{t('existingWrittenTitle')}</strong>
+                  <p className="dictionary-hint">{t('existingWrittenHint')}</p>
+                </div>
+                <ul>
+                  {existingMatches.map((existing) => (
+                    <li key={existing.id}>
+                      <div className="vocabulary-existing-summary">
+                        <strong lang="ja">{existing.written}</strong>
+                        <span lang="ja">{existing.readings.join('・')}</span>
+                        <span className="dictionary-hint">{existing.meanings.join(' / ')}</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`${t('editExistingVocabulary')}: ${existing.written} (${existing.readings.join('・')})`}
+                        onClick={() => onEditExisting(existing)}
+                      >
+                        <ToolbarIcon src={editIcon} />
+                        {t('editExistingVocabulary')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
             <div
               className={kind === 'word' ? 'dictionary-form-columns' : 'dictionary-meanings-only'}
             >

@@ -67,6 +67,7 @@ export function KanjiReference({ open, onToggle, entries, onSelectVocabulary, re
     });
   }, [data, query]);
   const usedCharacters = useMemo(() => {
+    if (!open || !data) return new Set<string>();
     const supported = new Set(data?.entries.map((entry) => entry.character));
     const characters = new Set<string>();
     for (const entry of entries) {
@@ -75,7 +76,7 @@ export function KanjiReference({ open, onToggle, entries, onSelectVocabulary, re
       }
     }
     return characters;
-  }, [entries, data]);
+  }, [entries, data, open]);
   const totalPages = Math.ceil(matches.length / PAGE_SIZE);
   const currentPage = Math.min(page, totalPages || 1);
   const pageItems = matches.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);

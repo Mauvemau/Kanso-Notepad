@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KanjiEntry, Vocabulary } from './models';
 import { KanjiPreview } from './KanjiPreview';
 import { useDictionaryText } from './text';
@@ -28,6 +28,10 @@ export function KanjiBrowser({
   const [columns, setColumns] = useState(1);
   const [height, setHeight] = useState(0);
   const [active, setActive] = useState<KanjiEntry | null>(null);
+  const relatedWords = useMemo(
+    () => (active ? words.filter((word) => word.written.includes(active.character)) : []),
+    [words, active],
+  );
   useEffect(() => {
     if (!initialCharacter) return;
     const entry = items.find((item) => item.character === initialCharacter);
@@ -143,7 +147,7 @@ export function KanjiBrowser({
               <KanjiPreview
                 key={active.character}
                 entry={active}
-                words={words.filter((word) => word.written.includes(active.character))}
+                words={relatedWords}
                 onClose={deselect}
                 onSelectVocabulary={onSelectVocabulary}
               />

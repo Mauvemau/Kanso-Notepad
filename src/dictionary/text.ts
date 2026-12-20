@@ -1,6 +1,21 @@
 import { useLocalization } from '../i18n/Localization';
 
 const labels = {
+  existingWrittenTitle: [
+    'Already in your dictionary',
+    'Ya está en tu diccionario',
+    'Já está no seu dicionário',
+  ],
+  existingWrittenHint: [
+    'This written form already has an entry. Edit it below, or continue if you are adding a different reading.',
+    'Esta escritura ya tiene una entrada. Puedes editarla o continuar si estás añadiendo otra lectura.',
+    'Esta escrita já tem uma entrada. Edite-a abaixo ou continue se estiver adicionando outra leitura.',
+  ],
+  editExistingVocabulary: [
+    'Edit existing vocabulary',
+    'Editar vocabulario existente',
+    'Editar vocabulário existente',
+  ],
   categoriesAndSources: ['Categories & Sources', 'Categorías y fuentes', 'Categorias e fontes'],
   extras: ['Extras', 'Extras', 'Extras'],
   category: ['Category', 'Categoría', 'Categoria'],

@@ -1,6 +1,29 @@
 import { normalizeKana, type KanjiEntry, type Vocabulary, type WordKind } from './models.ts';
-import { classifyReading } from './readingClassification.ts';
+import { cachedReadingParts } from './readingCache.ts';
 import { grammarCategory, grammarOptions, type GrammarKind } from './wordGrammar.ts';
+
+/** Match the written form early, before the user has entered meanings or readings. */
+const writtenIndices = new WeakMap<readonly Vocabulary[], Map<string, Vocabulary[]>>();
+export function findWrittenMatches(
+  entries: readonly Vocabulary[],
+  written: string,
+  excludeId?: string,
+): Vocabulary[] {
+  const key = written.trim().normalize('NFKC');
+  if (!key) return [];
+  let index = writtenIndices.get(entries);
+  if (!index) {
+    index = new Map();
+    for (const entry of entries) {
+      const spelling = entry.written.trim().normalize('NFKC');
+      const matches = index.get(spelling) ?? [];
+      matches.push(entry);
+      index.set(spelling, matches);
+    }
+    writtenIndices.set(entries, index);
+  }
+  return (index.get(key) ?? []).filter((entry) => entry.id !== excludeId);
+}
 
 export type ReadingFilter = 'on' | 'kun' | 'whole' | 'mixed' | 'unknown' | 'kana';
 export type VocabularyFiltersValue = {
@@ -66,29 +89,53 @@ export type ReadingReference = {
 };
 
 /** Search literal spelling, reading or meaning; kana scripts and Unicode width are equivalent. */
-export function matchesVocabularyText(entry: Vocabulary, query: string): boolean {
-  const terms = query
+export function vocabularySearchTerms(query: string): string[] {
+  return query
     .split(/[,、]+/u)
     .map((term) => normalizeKana(term.trim()).toLocaleLowerCase())
     .filter(Boolean);
-  const fields = [entry.written, ...entry.readings, ...entry.meanings].map((value) =>
-    normalizeKana(value).toLocaleLowerCase(),
-  );
+}
+const searchCache = new WeakMap<Vocabulary, string[]>();
+export function matchesVocabularyTerms(entry: Vocabulary, terms: readonly string[]): boolean {
+  if (!terms.length) return true;
+  let fields = searchCache.get(entry);
+  if (!fields) {
+    fields = [entry.written, ...entry.readings, ...entry.meanings].map((value) =>
+      normalizeKana(value).toLocaleLowerCase(),
+    );
+    searchCache.set(entry, fields);
+  }
   return terms.every((term) => fields.some((value) => value.includes(term)));
 }
+export function matchesVocabularyText(entry: Vocabulary, query: string): boolean {
+  return matchesVocabularyTerms(entry, vocabularySearchTerms(query));
+}
+
+const typeCache = new WeakMap<
+  Vocabulary,
+  {
+    kanji: ReadingReference['kanji'];
+    wholeWords: ReadingReference['wholeWords'];
+    types: Set<ReadingFilter>;
+  }
+>();
 
 export function vocabularyReadingTypes(
   entry: Vocabulary,
   reference: ReadingReference,
 ): Set<ReadingFilter> {
+  const cached = typeCache.get(entry);
+  if (cached?.kanji === reference.kanji && cached.wholeWords === reference.wholeWords)
+    return cached.types;
   const types = new Set<ReadingFilter>();
   for (const reading of entry.readings) {
-    const parts = classifyReading(entry.written, reading, reference.kanji, reference.wholeWords);
+    const parts = cachedReadingParts(entry.written, reading, reference.kanji, reference.wholeWords);
     for (const part of parts) if (part.kind !== 'kana') types.add(part.kind);
     if (parts.some((part) => part.kind === 'on') && parts.some((part) => part.kind === 'kun'))
       types.add('mixed');
     if (parts.length && parts.every((part) => part.kind === 'kana')) types.add('kana');
   }
+  typeCache.set(entry, { kanji: reference.kanji, wholeWords: reference.wholeWords, types });
   return types;
 }
 

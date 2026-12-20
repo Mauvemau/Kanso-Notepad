@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { KanjiEntry, Vocabulary } from './models';
 import { useDictionaryText } from './text';
+import { RelatedVocabularyList } from './RelatedVocabularyList';
 import { ToolbarIcon } from '../components/ToolbarIcon';
 import copyIcon from '../../assets/icons/material-symbols-rounded/content_copy.svg';
 
@@ -67,13 +68,7 @@ export function KanjiPreview({ entry, words, onClose, onSelectVocabulary }: Prop
           {t('wordsUsingKanji')} <span>{words.length}</span>
         </summary>
         {words.length ? (
-          words.map((word) => (
-            <button key={word.id} type="button" onClick={() => onSelectVocabulary(word.id)}>
-              <strong lang="ja">{word.written}</strong>
-              <span lang="ja">{word.readings.join('・')}</span>
-              <span>{word.meanings.join(' / ')}</span>
-            </button>
-          ))
+          <RelatedVocabularyList words={words} onSelect={onSelectVocabulary} />
         ) : (
           <p className="dictionary-muted">{t('noWordsUsingKanji')}</p>
         )}

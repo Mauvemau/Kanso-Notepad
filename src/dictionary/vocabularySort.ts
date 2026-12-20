@@ -13,25 +13,28 @@ export function readSortOrder(storage: Pick<Storage, 'getItem'>): SortOrder {
   return 'newest';
 }
 const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'variant' });
+const readings = new WeakMap<Vocabulary, string>();
+const firstReading = (entry: Vocabulary) => {
+  let value = readings.get(entry);
+  if (value === undefined) {
+    value = normalizeReading(entry.readings[0] ?? '');
+    readings.set(entry, value);
+  }
+  return value;
+};
 export function sortVocabulary(items: readonly Vocabulary[], order: SortOrder): Vocabulary[] {
   return [...items].sort((a, b) => {
     if (order === 'category')
       return (
         Number(!a.category) - Number(!b.category) ||
         collator.compare(a.category ?? '', b.category ?? '') ||
-        collator.compare(
-          normalizeReading(a.readings[0] ?? ''),
-          normalizeReading(b.readings[0] ?? ''),
-        )
+        collator.compare(firstReading(a), firstReading(b))
       );
     if (order === 'oldest') return a.createdAt - b.createdAt;
     if (order === 'updated') return b.updatedAt - a.updatedAt;
     if (order === 'reading')
       return (
-        collator.compare(
-          normalizeReading(a.readings[0] ?? ''),
-          normalizeReading(b.readings[0] ?? ''),
-        ) || collator.compare(a.written, b.written)
+        collator.compare(firstReading(a), firstReading(b)) || collator.compare(a.written, b.written)
       );
     return b.createdAt - a.createdAt;
   });

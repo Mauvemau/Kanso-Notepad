@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Vocabulary } from './models';
 import { normalizeReading } from './models';
 import {
@@ -34,22 +34,47 @@ export function BatchEditDialog({
 }: Props) {
   const t = useDictionaryText();
   const dialog = useRef<HTMLDialogElement>(null);
-  const initial = useRef({
+  const [initial] = useState(() => ({
     meanings: commonValues(entries, 'meanings'),
     readings: commonValues(entries, 'readings'),
     sources: commonValues(entries, 'sources'),
-  }).current;
-  const initialForms = useRef(commonForms(entries)).current;
+  }));
+  const [initialForms] = useState(() => commonForms(entries));
+  const differingCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        (['meanings', 'readings', 'sources'] as const).map((field) => {
+          const shared = new Set(initial[field].map((value) => valueKey(field, value)));
+          return [
+            field,
+            new Set(
+              entries
+                .flatMap((entry) => entry[field])
+                .filter((value) => !shared.has(valueKey(field, value))),
+            ).size,
+          ];
+        }),
+      ),
+    [entries, initial],
+  );
   const [values, setValues] = useState(initial);
   const [drafts, setDrafts] = useState({ meanings: '', readings: '' });
   const [forms, setForms] = useState(initialForms);
   const [formDraft, setFormDraft] = useState({ label: '', written: '', reading: '' });
-  const sameKind = entries.every(
-    (entry) => entry.kind === entries[0].kind && entry.grammar === entries[0].grammar,
+  const sameKind = useMemo(
+    () =>
+      entries.every(
+        (entry) => entry.kind === entries[0].kind && entry.grammar === entries[0].grammar,
+      ),
+    [entries],
   );
-  const sameNotes = entries.every((entry) => entry.notes === entries[0].notes);
-  const sameCategory = entries.every(
-    (entry) => (entry.category ?? '') === (entries[0].category ?? ''),
+  const sameNotes = useMemo(
+    () => entries.every((entry) => entry.notes === entries[0].notes),
+    [entries],
+  );
+  const sameCategory = useMemo(
+    () => entries.every((entry) => (entry.category ?? '') === (entries[0].category ?? '')),
+    [entries],
   );
   const [changeCategory, setChangeCategory] = useState(false);
   const [category, setCategory] = useState(sameCategory ? (entries[0].category ?? '') : '');
@@ -179,19 +204,7 @@ export function BatchEditDialog({
                   {...(field === 'readings' ? { mode: 'kana' as const } : {})}
                 />
                 <p className="dictionary-hint">
-                  {t('individualValues')} ·{' '}
-                  {
-                    new Set(
-                      entries
-                        .flatMap((entry) => entry[field])
-                        .filter(
-                          (value) =>
-                            !initial[field].some(
-                              (common) => valueKey(field, common) === valueKey(field, value),
-                            ),
-                        ),
-                    ).size
-                  }
+                  {t('individualValues')} · {differingCounts[field]}
                 </p>
               </section>
             ))}
@@ -209,14 +222,7 @@ export function BatchEditDialog({
                   mode="system"
                 />
                 <p className="dictionary-hint">
-                  {t('individualValues')} ·{' '}
-                  {
-                    new Set(
-                      entries
-                        .flatMap((entry) => entry.sources)
-                        .filter((source) => !initial.sources.includes(source)),
-                    ).size
-                  }
+                  {t('individualValues')} · {differingCounts.sources}
                 </p>
               </section>
               <section>

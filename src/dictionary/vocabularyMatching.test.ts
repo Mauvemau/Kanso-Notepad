@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { KanjiEntry, Vocabulary } from './models.ts';
 import {
+  findWrittenMatches,
   emptyFilters,
   matchesVocabularyText,
   matchesVocabularyFilters,
@@ -27,6 +28,29 @@ const entry = (
   notes: '',
   createdAt: 0,
   updatedAt: 0,
+});
+
+test('early written-form lookup finds all readings, normalizes width, ignores empty input, and excludes the edited entry', () => {
+  const entries = [
+    { ...entry('日本', ['にほん']), id: 'a' },
+    { ...entry('日本', ['にっぽん']), id: 'b' },
+    entry('Ａ', ['えー']),
+    entry('日', ['ひ']),
+  ];
+  assert.deepEqual(
+    findWrittenMatches(entries, ' 日本 ').map((item) => item.id),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    findWrittenMatches(entries, '日本', 'a').map((item) => item.id),
+    ['b'],
+  );
+  assert.equal(findWrittenMatches(entries, 'A').length, 1);
+  assert.deepEqual(findWrittenMatches(entries, '  '), []);
+  assert.deepEqual(
+    findWrittenMatches(entries, '日').map((item) => item.written),
+    ['日'],
+  );
 });
 
 test('parents select all subtypes, child edits create partial selections, and selecting all restores the parent', () => {

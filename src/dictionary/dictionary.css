@@ -448,6 +448,48 @@ html[data-app='mydictionary'] body {
   display: block;
   margin: 12px 0 7px;
 }
+.vocabulary-existing-notice {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--prompt-border);
+  border-left: 3px solid var(--prompt-accent);
+  border-radius: 7px;
+  background: var(--prompt-card);
+}
+.vocabulary-existing-notice .dictionary-hint {
+  margin: 4px 0 0;
+}
+.vocabulary-existing-notice ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.vocabulary-existing-notice li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+}
+.vocabulary-existing-notice li + li {
+  border-top: 1px solid var(--prompt-border);
+}
+.vocabulary-existing-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+.vocabulary-existing-notice button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .dictionary-app .dictionary-danger {
   border-color: #b46470;
   color: var(--prompt-text);

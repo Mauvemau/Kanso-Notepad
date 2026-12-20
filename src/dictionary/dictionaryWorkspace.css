@@ -162,3 +162,71 @@ html[data-app='mydictionary'] body {
   top: 4px;
   left: 0;
 }
+.vocabulary-virtual-rows {
+  position: relative;
+}
+.vocabulary-virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.vocabulary-virtual-preview {
+  margin-top: 14px;
+}
+.vocabulary-category-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--prompt-accent);
+  border-bottom: 1px solid var(--prompt-border);
+  font-size: 14px;
+  font-weight: 600;
+}
+.vocabulary-category-heading > span:last-child {
+  flex: none;
+  font-size: 11px;
+  color: var(--prompt-muted);
+  font-weight: 400;
+}
+.vocabulary-category-heading > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vocabulary-virtual-row .vocabulary-card-top strong,
+.vocabulary-virtual-row .vocabulary-readings,
+.vocabulary-virtual-row .vocabulary-meanings {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.vocabulary-virtual-row .vocabulary-card-top strong {
+  min-width: 0;
+}
+.vocabulary-virtual-row .vocabulary-sources,
+.vocabulary-virtual-row .vocabulary-category {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.related-vocabulary-list.virtual {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  margin-top: 8px;
+  padding-right: 8px;
+}
+.kanji-related-words .related-vocabulary-item button {
+  height: 68px;
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+.related-vocabulary-item button > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

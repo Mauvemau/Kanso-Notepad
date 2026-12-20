@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { loadKanjiReference, loadWholeWordReadings, loadVocabularyReadings } from './referenceData';
 import { recognizesReading } from './readingRecognition';
 import type { KanjiEntry } from './models';
-import { classifyReading, type ReadingKind } from './readingClassification';
+import type { ReadingKind } from './readingClassification';
+import { cachedReadingParts } from './readingCache';
 import { useDictionaryText } from './text';
 
 type Reference = {
@@ -146,7 +147,7 @@ export function ReadingText({
   const reference = useContext(Context);
   const t = useDictionaryText();
   const parts = useMemo(
-    () => classifyReading(written, reading, reference.kanji, reference.wholeWords),
+    () => cachedReadingParts(written, reading, reference.kanji, reference.wholeWords),
     [written, reading, reference],
   );
   const content = (
